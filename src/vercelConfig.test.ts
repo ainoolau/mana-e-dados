@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import vercelConfig from '../vercel.json';
+
+interface HeaderRule {
+  source: string;
+  headers: Array<{ key: string; value: string }>;
+}
+
+interface RewriteRule {
+  source: string;
+  destination: string;
+}
+
+interface VercelConfig {
+  framework: string;
+  outputDirectory: string;
+  headers: HeaderRule[];
+  rewrites: RewriteRule[];
+}
+
+describe('Vercel PWA deployment configuration', () => {
+  const config: VercelConfig = vercelConfig;
+
+  it('targets Vite output directory dist', () => {
+    expect(config.framework).toBe('vite');
+    expect(config.outputDirectory).toBe('dist');
+  });
+
+  it('enforces no-cache headers for service worker and manifest', () => {
+    const swRule = config.headers.find((entry) => entry.source === '/sw.js');
+    const manifestRule = config.headers.find(
+      (entry) => entry.source === '/manifest.webmanifest',
+    );
+
+    expect(swRule?.headers).toContainEqual({
+      key: 'Cache-Control',
+      value: 'no-cache, no-store, must-revalidate',
+    });
+    expect(manifestRule?.headers).toContainEqual({
+      key: 'Cache-Control',
+      value: 'no-cache, no-store, must-revalidate',
+    });
+    expect(manifestRule?.headers).toContainEqual({
+      key: 'Content-Type',
+      value: 'application/manifest+json',
+    });
+  });
+
+  it('configures SPA rewrite fallback to /index.html', () => {
+    expect(config.rewrites).toHaveLength(1);
+    expect(config.rewrites[0]?.destination).toBe('/index.html');
+  });
+});
