@@ -40,9 +40,9 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 03 - Tipos FaB/Journal, useFabGameStore, useWakeLock e Testes Vitest
+## [x] DONE - TASK 03 - Tipos FaB/Journal, useFabGameStore, useWakeLock e Testes Vitest
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #2 (https://github.com/ainoolau/mana-e-dados/issues/2)
 - **Tier:** Worker Local (Modelo Local leve / Flash-Lite)
 - **Arquivos Alvo:**
@@ -55,12 +55,12 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - `src/stores/useFabGameStore.test.ts`
   - `src/hooks/useWakeLock.ts`
 - **Criterios de Aceitacao:**
-  - [ ] Contratos TypeScript estritos criados para FaB, Caderno de Oponentes e Dados RPG (zero `any`).
-  - [ ] `src/domain/fabRules.ts` implementa funcoes puras para vida inicial (CC 40, Blitz 20, customizada), Floating Pitch (1/2/3), Action Points (`>= 0`), dano acumulado no turno e reset de turno.
-  - [ ] `src/stores/useFabGameStore.ts` persiste estado 1v1 no `localStorage` com todas as acoes de partida e turno.
-  - [ ] `src/hooks/useWakeLock.ts` solicita Screen Wake Lock e re-adquire automaticamente em `visibilitychange`, com fallback silencioso.
-  - [ ] Testes unitarios em Vitest cobrem todas as regras puras e acoes da store sem erros.
-  - [ ] Nenhuma integracao GEM ou gaveta de tokens.
+  - [x] Contratos TypeScript estritos criados para FaB, Caderno de Oponentes e Dados RPG (zero `any`).
+  - [x] `src/domain/fabRules.ts` implementa funcoes puras para vida inicial (CC 40, Blitz 20, customizada), Floating Pitch (1/2/3), Action Points (`>= 0`), dano acumulado no turno e reset de turno.
+  - [x] `src/stores/useFabGameStore.ts` persiste estado 1v1 no `localStorage` com todas as acoes de partida e turno.
+  - [x] `src/hooks/useWakeLock.ts` solicita Screen Wake Lock e re-adquire automaticamente em `visibilitychange`, com fallback silencioso.
+  - [x] Testes unitarios em Vitest cobrem todas as regras puras e acoes da store sem erros.
+  - [x] Nenhuma integracao GEM ou gaveta de tokens.
 
 ---
 
