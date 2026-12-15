@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type AppTab, useAppStore } from '../stores/useAppStore';
 import { triggerHaptic } from '../utils/haptics';
 import { NavTabIcon } from './NavTabIcon';
@@ -23,13 +23,23 @@ export function BottomNav() {
   const activeTab = useAppStore((state) => state.activeTab);
   const setActiveTab = useAppStore((state) => state.setActiveTab);
   const [pulseCount, setPulseCount] = useState(0);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setPulseCount((prev) => prev + 1);
+  }, [activeTab]);
 
   const handleSelect = (tab: AppTab) => {
     triggerHaptic(15);
-    setPulseCount((prev) => prev + 1);
-    if (tab !== activeTab) {
-      setActiveTab(tab);
+    if (tab === activeTab) {
+      setPulseCount((prev) => prev + 1);
+      return;
     }
+    setActiveTab(tab);
   };
 
   return (
