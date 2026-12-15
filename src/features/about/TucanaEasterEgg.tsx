@@ -11,7 +11,7 @@ const TUCANA_CALL_STEPS = [
   { line: 'tuc-tuc...', sub: 'Responde agora!' },
   {
     line: 'TEU PRIMO!!',
-    sub: 'Go Again, minha Tucana · (um cheiro na Bicha Pinga também)',
+    sub: 'Go Again, minha Tucana',
   },
 ] as const;
 

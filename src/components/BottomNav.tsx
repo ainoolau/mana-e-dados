@@ -1,34 +1,35 @@
-import { BookOpen, Dices, Layers, Swords, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useState } from 'react';
 import { type AppTab, useAppStore } from '../stores/useAppStore';
 import { triggerHaptic } from '../utils/haptics';
+import { NavTabIcon } from './NavTabIcon';
 
 interface NavItem {
   id: AppTab;
   label: string;
-  icon: LucideIcon;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'table', label: 'Mesa', icon: Swords },
-  { id: 'cards', label: 'Cartas', icon: Layers },
-  { id: 'journal', label: 'Diário', icon: BookOpen },
-  { id: 'dice', label: 'Dados', icon: Dices },
+  { id: 'table', label: 'Mesa' },
+  { id: 'cards', label: 'Cartas' },
+  { id: 'journal', label: 'Diário' },
+  { id: 'dice', label: 'Dados' },
 ];
 
 /**
- * Boutique touch-first bottom navigation bar with spring active pill indicator.
+ * Boutique touch-first bottom navigation bar with spring pill slide and bespoke icon animations.
  */
 export function BottomNav() {
   const activeTab = useAppStore((state) => state.activeTab);
   const setActiveTab = useAppStore((state) => state.setActiveTab);
+  const [pulseCount, setPulseCount] = useState(0);
 
   const handleSelect = (tab: AppTab) => {
-    if (tab === activeTab) {
-      return;
-    }
     triggerHaptic(15);
-    setActiveTab(tab);
+    setPulseCount((prev) => prev + 1);
+    if (tab !== activeTab) {
+      setActiveTab(tab);
+    }
   };
 
   return (
@@ -37,7 +38,7 @@ export function BottomNav() {
       className="z-30 shrink-0 border-t border-cashmere/10 bg-slate/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid h-16 max-w-xl grid-cols-4 px-2">
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ id, label }) => {
           const isActive = activeTab === id;
           return (
             <button
@@ -57,7 +58,11 @@ export function BottomNav() {
                   className="pointer-events-none absolute inset-x-2 inset-y-1.5 rounded-xl border border-gold/30 bg-elevated/85 shadow-tactile"
                 />
               )}
-              <Icon className="relative z-10 h-5 w-5" aria-hidden="true" />
+              <NavTabIcon
+                tab={id}
+                isActive={isActive}
+                animateKey={isActive ? pulseCount : 0}
+              />
               <span className="relative z-10 truncate leading-none">{label}</span>
             </button>
           );

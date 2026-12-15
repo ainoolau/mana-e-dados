@@ -164,6 +164,7 @@ describe('goAgainApi', () => {
     const result = await searchCards(query);
     expect(result).toEqual({
       cards: [cachedCard],
+      total: 1,
       fromCache: true,
       offlineFallback: true,
     });
@@ -218,6 +219,7 @@ describe('goAgainApi', () => {
     const result = await searchCards({ name: 'Fyendal' });
     expect(result).toEqual({
       cards: [],
+      total: 0,
       fromCache: false,
       offlineFallback: true,
     });

@@ -4,12 +4,16 @@ import type { CardLegality, FabCard, PitchValue } from '../types/fab';
 export interface CardSearchQuery {
   name?: string;
   cardClass?: string;
+  cardType?: string;
   pitch?: PitchValue | '';
   legalIn?: CardLegality | '';
+  offset?: number;
+  limit?: number;
 }
 
 export interface CardSearchResult {
   cards: FabCard[];
+  total: number;
   fromCache: boolean;
   offlineFallback: boolean;
 }
@@ -289,6 +293,7 @@ export function buildGoAgainUrl(query: CardSearchQuery): string {
   const url = new URL(GO_AGAIN_CARDS_ENDPOINT);
   const name = query.name?.trim();
   const cardClass = query.cardClass?.trim();
+  const cardType = query.cardType?.trim();
 
   if (name) {
     url.searchParams.set('name', name);
@@ -296,11 +301,20 @@ export function buildGoAgainUrl(query: CardSearchQuery): string {
   if (cardClass) {
     url.searchParams.set('class', cardClass);
   }
+  if (cardType) {
+    url.searchParams.set('type', cardType);
+  }
   if (query.pitch === 1 || query.pitch === 2 || query.pitch === 3) {
     url.searchParams.set('pitch', String(query.pitch));
   }
   if (query.legalIn) {
     url.searchParams.set('legal_in', query.legalIn);
+  }
+  if (typeof query.limit === 'number' && query.limit > 0) {
+    url.searchParams.set('limit', String(query.limit));
+  }
+  if (typeof query.offset === 'number' && query.offset > 0) {
+    url.searchParams.set('offset', String(query.offset));
   }
 
   return url.toString();
@@ -313,8 +327,10 @@ export function buildQueryCacheKey(query: CardSearchQuery): string {
   const normalized = {
     name: query.name?.trim().toLowerCase() ?? '',
     cardClass: query.cardClass?.trim().toLowerCase() ?? '',
+    cardType: query.cardType?.trim().toLowerCase() ?? '',
     pitch: query.pitch === 1 || query.pitch === 2 || query.pitch === 3 ? String(query.pitch) : '',
     legalIn: query.legalIn ?? '',
+    offset: query.offset ?? 0,
   };
   return `fab-cards-query:${JSON.stringify(normalized)}`;
 }
@@ -325,6 +341,7 @@ export function buildQueryCacheKey(query: CardSearchQuery): string {
 export function filterCatalogLocally(catalog: FabCard[], query: CardSearchQuery): FabCard[] {
   const nameFilter = query.name?.trim().toLowerCase() ?? '';
   const classFilter = query.cardClass?.trim().toLowerCase() ?? '';
+  const typeFilter = query.cardType?.trim().toLowerCase() ?? '';
   const pitchFilter = query.pitch === 1 || query.pitch === 2 || query.pitch === 3 ? query.pitch : null;
   const legalFilter = query.legalIn || null;
 
@@ -335,6 +352,12 @@ export function filterCatalogLocally(catalog: FabCard[], query: CardSearchQuery)
     if (
       classFilter &&
       !card.classes.some((item) => item.trim().toLowerCase() === classFilter)
+    ) {
+      return false;
+    }
+    if (
+      typeFilter &&
+      !card.types.some((item) => item.trim().toLowerCase() === typeFilter)
     ) {
       return false;
     }
@@ -411,12 +434,17 @@ export async function searchCards(
 
     const payload: unknown = await response.json();
     const cards = normalizeGoAgainPayload(payload);
+    const total =
+      isRecord(payload) && typeof payload.total === 'number' && payload.total >= cards.length
+        ? payload.total
+        : cards.length;
 
     await safeIdbSet(queryKey, cards);
     await mergeIntoCatalogCache(cards);
 
     return {
       cards,
+      total,
       fromCache: false,
       offlineFallback: false,
     };
@@ -430,6 +458,7 @@ export async function searchCards(
       const cachedCards = normalizeGoAgainPayload(cachedQueryRaw);
       return {
         cards: cachedCards,
+        total: cachedCards.length,
         fromCache: true,
         offlineFallback: true,
       };
@@ -438,8 +467,10 @@ export async function searchCards(
     const catalogRaw = await safeIdbGet<unknown>(CARD_CATALOG_CACHE_KEY);
     if (Array.isArray(catalogRaw) && catalogRaw.length > 0) {
       const catalog = normalizeGoAgainPayload(catalogRaw);
+      const filtered = filterCatalogLocally(catalog, query);
       return {
-        cards: filterCatalogLocally(catalog, query),
+        cards: filtered,
+        total: filtered.length,
         fromCache: true,
         offlineFallback: true,
       };
@@ -447,6 +478,7 @@ export async function searchCards(
 
     return {
       cards: [],
+      total: 0,
       fromCache: false,
       offlineFallback: true,
     };
