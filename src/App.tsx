@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppShell } from './components/AppShell';
+import { FabCardDex } from './features/card-dex/FabCardDex';
 import { FabLifeCounter } from './features/life-counter/FabLifeCounter';
 import { type AppTab, useAppStore } from './stores/useAppStore';
 
@@ -8,12 +9,7 @@ interface TabPlaceholder {
   description: string;
 }
 
-const TAB_PLACEHOLDERS: Record<Exclude<AppTab, 'table'>, TabPlaceholder> = {
-  cards: {
-    title: 'Cartas & Decks',
-    description:
-      'Consulta offline de cartas e construtor de decks de Flesh and Blood em preparação.',
-  },
+const TAB_PLACEHOLDERS: Record<Exclude<AppTab, 'table' | 'cards'>, TabPlaceholder> = {
   journal: {
     title: 'Anotações de Matchups',
     description:
@@ -39,12 +35,15 @@ export function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const placeholder = activeTab === 'table' ? null : TAB_PLACEHOLDERS[activeTab];
+  const placeholder =
+    activeTab === 'table' || activeTab === 'cards' ? null : TAB_PLACEHOLDERS[activeTab];
 
   return (
     <AppShell>
       {activeTab === 'table' ? (
         <FabLifeCounter />
+      ) : activeTab === 'cards' ? (
+        <FabCardDex />
       ) : (
         placeholder && (
           <section

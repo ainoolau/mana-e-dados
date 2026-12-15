@@ -1,0 +1,380 @@
+import { get, set } from 'idb-keyval';
+import type { CardLegality, FabCard, PitchValue } from '../types/fab';
+
+export interface CardSearchQuery {
+  name?: string;
+  cardClass?: string;
+  pitch?: PitchValue | '';
+  legalIn?: CardLegality | '';
+}
+
+export interface CardSearchResult {
+  cards: FabCard[];
+  fromCache: boolean;
+  offlineFallback: boolean;
+}
+
+export const GO_AGAIN_CARDS_ENDPOINT = 'https://api.goagain.dev/v1/cards';
+export const CARD_CATALOG_CACHE_KEY = 'fab-cards-catalog-v1';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readString(record: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.length > 0) {
+        return trimmed;
+      }
+    }
+  }
+  return null;
+}
+
+function readText(record: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'string') {
+      return value.trim();
+    }
+  }
+  return '';
+}
+
+function readNullableInt(record: Record<string, unknown>, keys: string[]): number | null {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return Math.trunc(value);
+    }
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (/^-?\d+$/.test(trimmed)) {
+        return Number.parseInt(trimmed, 10);
+      }
+    }
+  }
+  return null;
+}
+
+function readPitch(record: Record<string, unknown>): PitchValue | null {
+  const value = record.pitch;
+  if (value === 1 || value === 2 || value === 3) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed === '1') return 1;
+    if (trimmed === '2') return 2;
+    if (trimmed === '3') return 3;
+  }
+  return null;
+}
+
+function readStringList(record: Record<string, unknown>, arrayKeys: string[], fallbackKey?: string): string[] {
+  for (const key of arrayKeys) {
+    const value = record[key];
+    if (Array.isArray(value)) {
+      return value
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+    }
+  }
+
+  if (fallbackKey) {
+    const fallbackValue = readString(record, [fallbackKey]);
+    if (fallbackValue) {
+      return [fallbackValue];
+    }
+  }
+
+  return [];
+}
+
+function normalizeLegalityCode(raw: string): CardLegality | null {
+  const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (normalized === 'cc' || normalized === 'classic_constructed') {
+    return 'cc';
+  }
+  if (normalized === 'blitz') {
+    return 'blitz';
+  }
+  if (normalized === 'll' || normalized === 'living_legend') {
+    return 'll';
+  }
+  return null;
+}
+
+function readLegalities(record: Record<string, unknown>): CardLegality[] {
+  const raw = record.legalities ?? record.legal_in;
+  const collected = new Set<CardLegality>();
+
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string') {
+        const code = normalizeLegalityCode(item);
+        if (code) {
+          collected.add(code);
+        }
+      }
+    }
+    return Array.from(collected);
+  }
+
+  if (isRecord(raw)) {
+    for (const [key, flag] of Object.entries(raw)) {
+      const code = normalizeLegalityCode(key);
+      if (!code) {
+        continue;
+      }
+
+      const isLegal =
+        flag === true ||
+        (typeof flag === 'string' && flag.trim().toLowerCase() === 'legal');
+
+      if (isLegal) {
+        collected.add(code);
+      }
+    }
+  }
+
+  return Array.from(collected);
+}
+
+/**
+ * Normalizes a single unknown card object into a strict FabCard, or null if invalid.
+ */
+export function normalizeFabCard(raw: unknown): FabCard | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+
+  const name = readString(raw, ['name', 'card_name']);
+  if (!name) {
+    return null;
+  }
+
+  const pitch = readPitch(raw);
+  const rawId = readString(raw, ['id', 'unique_id', 'card_id', 'slug']);
+  const id = rawId ?? `${name.toLowerCase().replace(/\s+/g, '-')}-${pitch ?? 'np'}`;
+
+  const classes = readStringList(raw, ['classes'], 'class');
+  const types = readStringList(raw, ['types'], 'type');
+  const rulesText = readText(raw, ['rulesText', 'functional_text', 'functionalText', 'text']);
+  const imageUrl = readString(raw, ['imageUrl', 'image_url', 'image']) ?? undefined;
+
+  return {
+    id,
+    name,
+    pitch,
+    cost: readNullableInt(raw, ['cost']),
+    power: readNullableInt(raw, ['power']),
+    defense: readNullableInt(raw, ['defense']),
+    classes,
+    types,
+    rulesText,
+    legalities: readLegalities(raw),
+    imageUrl,
+  };
+}
+
+/**
+ * Normalizes an unknown GoAgain API payload (array, { data }, or { cards }) into FabCard[].
+ */
+export function normalizeGoAgainPayload(payload: unknown): FabCard[] {
+  let rawItems: unknown[] = [];
+
+  if (Array.isArray(payload)) {
+    rawItems = payload;
+  } else if (isRecord(payload)) {
+    if (Array.isArray(payload.data)) {
+      rawItems = payload.data;
+    } else if (Array.isArray(payload.cards)) {
+      rawItems = payload.cards;
+    }
+  }
+
+  const normalized: FabCard[] = [];
+  for (const item of rawItems) {
+    const card = normalizeFabCard(item);
+    if (card) {
+      normalized.push(card);
+    }
+  }
+  return normalized;
+}
+
+/**
+ * Builds the GoAgain API request URL with normalized query parameters.
+ */
+export function buildGoAgainUrl(query: CardSearchQuery): string {
+  const url = new URL(GO_AGAIN_CARDS_ENDPOINT);
+  const name = query.name?.trim();
+  const cardClass = query.cardClass?.trim();
+
+  if (name) {
+    url.searchParams.set('name', name);
+  }
+  if (cardClass) {
+    url.searchParams.set('class', cardClass);
+  }
+  if (query.pitch === 1 || query.pitch === 2 || query.pitch === 3) {
+    url.searchParams.set('pitch', String(query.pitch));
+  }
+  if (query.legalIn) {
+    url.searchParams.set('legal_in', query.legalIn);
+  }
+
+  return url.toString();
+}
+
+/**
+ * Builds a deterministic cache key for IndexedDB query caching.
+ */
+export function buildQueryCacheKey(query: CardSearchQuery): string {
+  const normalized = {
+    name: query.name?.trim().toLowerCase() ?? '',
+    cardClass: query.cardClass?.trim().toLowerCase() ?? '',
+    pitch: query.pitch === 1 || query.pitch === 2 || query.pitch === 3 ? String(query.pitch) : '',
+    legalIn: query.legalIn ?? '',
+  };
+  return `fab-cards-query:${JSON.stringify(normalized)}`;
+}
+
+/**
+ * Filters a local card catalog using the same criteria as GoAgain API queries.
+ */
+export function filterCatalogLocally(catalog: FabCard[], query: CardSearchQuery): FabCard[] {
+  const nameFilter = query.name?.trim().toLowerCase() ?? '';
+  const classFilter = query.cardClass?.trim().toLowerCase() ?? '';
+  const pitchFilter = query.pitch === 1 || query.pitch === 2 || query.pitch === 3 ? query.pitch : null;
+  const legalFilter = query.legalIn || null;
+
+  return catalog.filter((card) => {
+    if (nameFilter && !card.name.toLowerCase().includes(nameFilter)) {
+      return false;
+    }
+    if (
+      classFilter &&
+      !card.classes.some((item) => item.trim().toLowerCase() === classFilter)
+    ) {
+      return false;
+    }
+    if (pitchFilter !== null && card.pitch !== pitchFilter) {
+      return false;
+    }
+    if (legalFilter && !card.legalities.includes(legalFilter)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+async function safeIdbGet<T>(key: string): Promise<T | undefined> {
+  try {
+    return await get<T>(key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function safeIdbSet(key: string, value: unknown): Promise<void> {
+  try {
+    await set(key, value);
+  } catch {
+    // Ignore IndexedDB quota or availability errors to keep search operational.
+  }
+}
+
+async function mergeIntoCatalogCache(incomingCards: FabCard[]): Promise<void> {
+  if (incomingCards.length === 0) {
+    return;
+  }
+
+  const existing = await safeIdbGet<unknown>(CARD_CATALOG_CACHE_KEY);
+  const byId = new Map<string, FabCard>();
+
+  if (Array.isArray(existing)) {
+    for (const rawCard of existing) {
+      const normalized = normalizeFabCard(rawCard);
+      if (normalized) {
+        byId.set(normalized.id, normalized);
+      }
+    }
+  }
+
+  for (const card of incomingCards) {
+    byId.set(card.id, card);
+  }
+
+  await safeIdbSet(CARD_CATALOG_CACHE_KEY, Array.from(byId.values()));
+}
+
+/**
+ * Queries GoAgain FaB API with IndexedDB query & catalog offline fallback.
+ */
+export async function searchCards(
+  query: CardSearchQuery,
+  signal?: AbortSignal,
+): Promise<CardSearchResult> {
+  const requestUrl = buildGoAgainUrl(query);
+  const queryKey = buildQueryCacheKey(query);
+
+  try {
+    const response = await fetch(requestUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload: unknown = await response.json();
+    const cards = normalizeGoAgainPayload(payload);
+
+    await safeIdbSet(queryKey, cards);
+    await mergeIntoCatalogCache(cards);
+
+    return {
+      cards,
+      fromCache: false,
+      offlineFallback: false,
+    };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+
+    const cachedQueryRaw = await safeIdbGet<unknown>(queryKey);
+    if (Array.isArray(cachedQueryRaw)) {
+      const cachedCards = normalizeGoAgainPayload(cachedQueryRaw);
+      return {
+        cards: cachedCards,
+        fromCache: true,
+        offlineFallback: true,
+      };
+    }
+
+    const catalogRaw = await safeIdbGet<unknown>(CARD_CATALOG_CACHE_KEY);
+    if (Array.isArray(catalogRaw) && catalogRaw.length > 0) {
+      const catalog = normalizeGoAgainPayload(catalogRaw);
+      return {
+        cards: filterCatalogLocally(catalog, query),
+        fromCache: true,
+        offlineFallback: true,
+      };
+    }
+
+    return {
+      cards: [],
+      fromCache: false,
+      offlineFallback: true,
+    };
+  }
+}

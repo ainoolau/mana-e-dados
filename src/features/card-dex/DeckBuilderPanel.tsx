@@ -1,0 +1,148 @@
+import { Shield, UserMinus } from 'lucide-react';
+import { countSectionCards, getDeckFormatLimits } from '../../domain/deckMath';
+import { useDeckStore } from '../../stores/useDeckStore';
+import { DeckSectionList } from './DeckSectionList';
+import { DeckToolbar } from './DeckToolbar';
+import { PitchCurveBar } from './PitchCurveBar';
+
+interface DeckBuilderPanelProps {
+  onGoToSearch: () => void;
+}
+
+/**
+ * Local Flesh and Blood deck builder displaying Hero, Weapon/Equipment (<=11), Main Deck, and Pitch curve.
+ */
+export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
+  const decks = useDeckStore((state) => state.decks);
+  const activeDeckId = useDeckStore((state) => state.activeDeckId);
+  const createDeck = useDeckStore((state) => state.createDeck);
+  const selectDeck = useDeckStore((state) => state.selectDeck);
+  const updateDeckMeta = useDeckStore((state) => state.updateDeckMeta);
+  const duplicateDeck = useDeckStore((state) => state.duplicateDeck);
+  const deleteDeck = useDeckStore((state) => state.deleteDeck);
+  const setDeckHero = useDeckStore((state) => state.setDeckHero);
+  const adjustCardQuantity = useDeckStore((state) => state.adjustCardQuantity);
+
+  const activeDeck = decks.find((deck) => deck.id === activeDeckId) ?? decks[0] ?? null;
+
+  if (!activeDeck) {
+    return (
+      <div className="flex flex-col gap-4">
+        <DeckToolbar
+          decks={decks}
+          activeDeck={null}
+          onSelectDeck={selectDeck}
+          onCreateDeck={createDeck}
+          onUpdateDeck={updateDeckMeta}
+          onDuplicateDeck={duplicateDeck}
+          onDeleteDeck={deleteDeck}
+        />
+
+        <div className="rounded-xl border border-cashmere/10 bg-slate p-6 text-center shadow-tactile">
+          <p className="font-display text-base font-semibold text-cashmere">
+            Nenhum deck criado ainda
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            Crie um deck Classic Constructed (60+) ou Blitz (40+) para montar Hero, Equipamentos
+            e acompanhar a curva de Pitch.
+          </p>
+          <button
+            type="button"
+            onClick={() => createDeck('Meu Primeiro Deck', 'cc')}
+            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-lg bg-thyme px-5 text-sm font-semibold text-cashmere transition-colors duration-100 hover:bg-thyme-hover touch-manipulation"
+          >
+            Criar primeiro deck
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const limits = getDeckFormatLimits(activeDeck.format);
+  const equipmentCount = countSectionCards(activeDeck.equipment);
+  const mainDeckCount = countSectionCards(activeDeck.mainDeck);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <DeckToolbar
+        decks={decks}
+        activeDeck={activeDeck}
+        onSelectDeck={selectDeck}
+        onCreateDeck={createDeck}
+        onUpdateDeck={updateDeckMeta}
+        onDuplicateDeck={duplicateDeck}
+        onDeleteDeck={deleteDeck}
+      />
+
+      <PitchCurveBar deck={activeDeck} />
+
+      <section className="flex flex-col gap-2 rounded-xl border border-cashmere/10 bg-slate p-4 shadow-tactile">
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="font-display text-sm font-semibold tracking-tight text-cashmere">
+            Herói
+          </h3>
+          <span className="text-xs font-medium text-muted tabular-nums">
+            {activeDeck.hero ? '1 / 1' : '0 / 1'}
+          </span>
+        </div>
+
+        {activeDeck.hero ? (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-gold/35 bg-elevated px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Shield className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-cashmere">
+                  {activeDeck.hero.name}
+                </p>
+                <p className="truncate text-xs text-muted">
+                  {[...activeDeck.hero.classes, ...activeDeck.hero.types].join(' · ')}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeckHero(activeDeck.id, null)}
+              aria-label="Remover herói do deck"
+              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-lg bg-obsidian text-muted transition-colors duration-100 hover:text-pitch-red touch-manipulation"
+            >
+              <UserMinus className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-obsidian/60 px-3 py-3">
+            <p className="text-xs text-muted">Nenhum herói selecionado.</p>
+            <button
+              type="button"
+              onClick={onGoToSearch}
+              className="min-h-12 rounded-lg bg-elevated px-3 text-xs font-semibold text-gold transition-colors duration-100 hover:bg-obsidian touch-manipulation"
+            >
+              Buscar Herói
+            </button>
+          </div>
+        )}
+      </section>
+
+      <DeckSectionList
+        title="Armas e Equipamentos"
+        subtitle={`${equipmentCount} / ${limits.maxEquipment}`}
+        entries={activeDeck.equipment}
+        emptyMessage="Adicione armas e equipamentos pela aba Buscar Cartas (máx. 11)."
+        disableIncrement={equipmentCount >= limits.maxEquipment}
+        onAdjust={(cardId, delta) =>
+          adjustCardQuantity(activeDeck.id, 'equipment', cardId, delta)
+        }
+      />
+
+      <DeckSectionList
+        title="Main Deck"
+        subtitle={`${mainDeckCount} / ${limits.minMainDeck}+`}
+        entries={activeDeck.mainDeck}
+        emptyMessage="Adicione cartas de ação, ataque, defesa ou instante pela busca."
+        maxCopiesPerCard={limits.maxCopiesPerCard}
+        onAdjust={(cardId, delta) =>
+          adjustCardQuantity(activeDeck.id, 'mainDeck', cardId, delta)
+        }
+      />
+    </div>
+  );
+}

@@ -88,9 +88,9 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 05 - FabCardDex (GoAgain API + Cache IndexedDB) e DeckBuilder
+## [x] DONE - TASK 05 - FabCardDex (GoAgain API + Cache IndexedDB) e DeckBuilder
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #4 (https://github.com/ainoolau/mana-e-dados/issues/4)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Arquivos Alvo:**
@@ -106,11 +106,11 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - `src/features/card-dex/FabCardDex.tsx`
   - `src/App.tsx`
 - **Criterios de Aceitacao:**
-  - [ ] `src/domain/deckMath.ts` calcula curva de Pitch (1/2/3) e valida regras de deck FaB (Hero 1, Weapon/Equipment ate 11, Main Deck min 60 CC / 40 Blitz) com testes Vitest.
-  - [ ] `src/services/goAgainApi.ts` consulta `GET https://api.goagain.dev/v1/cards` com filtros (`name`, `class`, `pitch`, `legal_in`) e mantem cache offline no IndexedDB via `idb-keyval` com testes Vitest.
-  - [ ] `CardListItem` exibe nome, faixa visual + numero de pitch, custo, ataque, defesa, texto de regras e legalidade (`cc`, `blitz`, `ll`).
-  - [ ] `DeckBuilderPanel` permite criar, editar e salvar multiplos decks locais com exibicao automatica da curva de Pitch 1/2/3.
-  - [ ] Todos os componentes `< 200` linhas, zero `any` e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] `src/domain/deckMath.ts` calcula curva de Pitch (1/2/3) e valida regras de deck FaB (Hero 1, Weapon/Equipment ate 11, Main Deck min 60 CC / 40 Blitz) com testes Vitest.
+  - [x] `src/services/goAgainApi.ts` consulta `GET https://api.goagain.dev/v1/cards` com filtros (`name`, `class`, `pitch`, `legal_in`) e mantem cache offline no IndexedDB via `idb-keyval` com testes Vitest.
+  - [x] `CardListItem` exibe nome, faixa visual + numero de pitch, custo, ataque, defesa, texto de regras e legalidade (`cc`, `blitz`, `ll`).
+  - [x] `DeckBuilderPanel` permite criar, editar e salvar multiplos decks locais com exibicao automatica da curva de Pitch 1/2/3.
+  - [x] Todos os componentes `< 200` linhas, zero `any` e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
 
 ---
 
