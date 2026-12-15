@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppShell } from './components/AppShell';
+import { FabLifeCounter } from './features/life-counter/FabLifeCounter';
 import { type AppTab, useAppStore } from './stores/useAppStore';
 
 interface TabPlaceholder {
@@ -7,12 +8,7 @@ interface TabPlaceholder {
   description: string;
 }
 
-const TAB_PLACEHOLDERS: Record<AppTab, TabPlaceholder> = {
-  table: {
-    title: 'Mesa 1v1',
-    description:
-      'Contador de vida, Floating Pitch, Action Points e sorteador multi-touch em preparação.',
-  },
+const TAB_PLACEHOLDERS: Record<Exclude<AppTab, 'table'>, TabPlaceholder> = {
   cards: {
     title: 'Cartas & Decks',
     description:
@@ -43,23 +39,29 @@ export function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const placeholder = TAB_PLACEHOLDERS[activeTab];
+  const placeholder = activeTab === 'table' ? null : TAB_PLACEHOLDERS[activeTab];
 
   return (
     <AppShell>
-      <section
-        aria-label={placeholder.title}
-        className="flex h-full flex-col items-center justify-center px-4 text-center"
-      >
-        <div className="w-full max-w-sm rounded-xl border border-cashmere/10 bg-slate p-6 shadow-tactile">
-          <h1 className="font-display text-xl font-semibold tracking-tight text-gold">
-            {placeholder.title}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            {placeholder.description}
-          </p>
-        </div>
-      </section>
+      {activeTab === 'table' ? (
+        <FabLifeCounter />
+      ) : (
+        placeholder && (
+          <section
+            aria-label={placeholder.title}
+            className="flex h-full flex-col items-center justify-center px-4 text-center"
+          >
+            <div className="w-full max-w-sm rounded-xl border border-cashmere/10 bg-slate p-6 shadow-tactile">
+              <h1 className="font-display text-xl font-semibold tracking-tight text-gold">
+                {placeholder.title}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {placeholder.description}
+              </p>
+            </div>
+          </section>
+        )
+      )}
 
       {isAboutOpen && (
         <div
