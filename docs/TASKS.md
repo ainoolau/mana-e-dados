@@ -19,7 +19,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 02 - Design Tokens, Layout Shell 100dvh e Navegacao Inferior
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #1 (https://github.com/ainoolau/mana-e-dados/issues/1)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Arquivos Alvo:**
   - `index.html`
@@ -43,7 +43,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 03 - Tipos FaB/Journal, useFabGameStore, useWakeLock e Testes Vitest
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #2 (https://github.com/ainoolau/mana-e-dados/issues/2)
 - **Tier:** Worker Local (Modelo Local leve / Flash-Lite)
 - **Arquivos Alvo:**
   - `src/types/fab.ts`
@@ -67,7 +67,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 04 - UI do Contador 1v1 (FabLifeCounter e FirstPlayerTouch)
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #3 (https://github.com/ainoolau/mana-e-dados/issues/3)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Arquivos Alvo:**
   - `src/features/life-counter/PlayerPane.tsx`
@@ -91,7 +91,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 05 - FabCardDex (GoAgain API + Cache IndexedDB) e DeckBuilder
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #4 (https://github.com/ainoolau/mana-e-dados/issues/4)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Arquivos Alvo:**
   - `src/domain/deckMath.ts`
@@ -117,7 +117,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 06 - OpponentJournal (Caderno de Matchups) e DiceRoller
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #5 (https://github.com/ainoolau/mana-e-dados/issues/5)
 - **Tier:** Executor Principal (UI) / Worker Local (stores e testes)
 - **Arquivos Alvo:**
   - `src/domain/journalFilters.ts`
@@ -147,7 +147,7 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 ## [ ] TODO - TASK 07 - AboutModal, Azure SWA Config, GitHub Actions e Auditoria PWA Final
 
 - **Status:** TODO
-- **Issue:** Pendente de vinculacao
+- **Issue:** #6 (https://github.com/ainoolau/mana-e-dados/issues/6)
 - **Tier:** Orquestrador (Modelo Frontier)
 - **Arquivos Alvo:**
   - `src/features/about/AboutModal.tsx`
