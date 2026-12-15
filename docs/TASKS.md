@@ -16,9 +16,9 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 02 - Design Tokens, Layout Shell 100dvh e Navegacao Inferior
+## [x] DONE - TASK 02 - Design Tokens, Layout Shell 100dvh e Navegacao Inferior
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #1 (https://github.com/ainoolau/mana-e-dados/issues/1)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Arquivos Alvo:**
@@ -30,13 +30,13 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - `src/components/BottomNav.tsx`
   - `src/App.tsx`
 - **Criterios de Aceitacao:**
-  - [ ] `index.html` configurado com `lang="pt-BR"`, viewport mobile PWA, `theme-color="#0E1116"` e fontes `Space Grotesk` e `Inter` com fallback seguro.
-  - [ ] `src/index.css` define todos os tokens semanticos Arcane Dark Tactile (`--bg-obsidian`, `--bg-slate`, `--bg-elevated`, `--accent-gold`, `--accent-thyme`, `--accent-thyme-hover`, `--text-cashmere`, `--text-muted`, `--pitch-red`, `--pitch-yellow`, `--pitch-blue`, `--heal-teal`), tema alternativo `[data-theme="duo-campaign"]`, `:focus-visible` e `prefers-reduced-motion`.
-  - [ ] `src/utils/haptics.ts` implementa `triggerHaptic(durationMs = 15)` de forma segura com fallback silencioso.
-  - [ ] `src/stores/useAppStore.ts` gerencia `activeTab`, `theme`, `journalDraftRequested` e `isAboutOpen` com persistencia em `localStorage`.
-  - [ ] `src/components/BottomNav.tsx` exibe 4 abas touch-first (`>= 48x48px`, `touch-action: manipulation`) em PT-BR: Mesa, Cartas & Decks, Anotacoes e Dados.
-  - [ ] `src/components/AppShell.tsx` trava o shell em `100dvh` (`overflow-hidden` na Mesa; scroll isolado nas demais abas) e expoe gatilho discreto da versao do app.
-  - [ ] Zero uso de `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] `index.html` configurado com `lang="pt-BR"`, viewport mobile PWA, `theme-color="#0E1116"` e fontes `Space Grotesk` e `Inter` com fallback seguro.
+  - [x] `src/index.css` define todos os tokens semanticos Arcane Dark Tactile (`--bg-obsidian`, `--bg-slate`, `--bg-elevated`, `--accent-gold`, `--accent-thyme`, `--accent-thyme-hover`, `--text-cashmere`, `--text-muted`, `--pitch-red`, `--pitch-yellow`, `--pitch-blue`, `--heal-teal`), tema alternativo `[data-theme="duo-campaign"]`, `:focus-visible` e `prefers-reduced-motion`.
+  - [x] `src/utils/haptics.ts` implementa `triggerHaptic(durationMs = 15)` de forma segura com fallback silencioso.
+  - [x] `src/stores/useAppStore.ts` gerencia `activeTab`, `theme`, `journalDraftRequested` e `isAboutOpen` com persistencia em `localStorage`.
+  - [x] `src/components/BottomNav.tsx` exibe 4 abas touch-first (`>= 48x48px`, `touch-action: manipulation`) em PT-BR: Mesa, Cartas & Decks, Anotacoes e Dados.
+  - [x] `src/components/AppShell.tsx` trava o shell em `100dvh` (`overflow-hidden` na Mesa; scroll isolado nas demais abas) e expoe gatilho discreto da versao do app.
+  - [x] Zero uso de `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
 
 ---
 

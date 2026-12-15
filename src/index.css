@@ -1,1 +1,84 @@
 @import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0E1116;
+  --bg-slate: #161B22;
+  --bg-elevated: #21262D;
+  --accent-gold: #D4AF37;
+  --accent-thyme: #1B4332;
+  --accent-thyme-hover: #2D6A4F;
+  --text-cashmere: #ECE0C8;
+  --text-muted: #8B949E;
+  --pitch-red: #E63946;
+  --pitch-yellow: #F4A261;
+  --pitch-blue: #457B9D;
+  --heal-teal: #2A9D8F;
+  --border-subtle: rgba(236, 224, 200, 0.1);
+  --border-gold: rgba(212, 175, 55, 0.45);
+  --shadow-tactile: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+[data-theme="duo-campaign"] {
+  --bg-obsidian: #141016;
+  --bg-slate: #1E1721;
+  --bg-elevated: #2B2130;
+  --accent-gold: #E5C158;
+  --accent-thyme: #2B4C3F;
+  --accent-thyme-hover: #3B6856;
+  --text-cashmere: #F4E9D8;
+  --border-subtle: rgba(244, 233, 216, 0.1);
+  --border-gold: rgba(229, 193, 88, 0.45);
+}
+
+@theme inline {
+  --color-obsidian: var(--bg-obsidian);
+  --color-slate: var(--bg-slate);
+  --color-elevated: var(--bg-elevated);
+  --color-gold: var(--accent-gold);
+  --color-thyme: var(--accent-thyme);
+  --color-thyme-hover: var(--accent-thyme-hover);
+  --color-cashmere: var(--text-cashmere);
+  --color-muted: var(--text-muted);
+  --color-pitch-red: var(--pitch-red);
+  --color-pitch-yellow: var(--pitch-yellow);
+  --color-pitch-blue: var(--pitch-blue);
+  --color-heal-teal: var(--heal-teal);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--text-cashmere);
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.shadow-tactile {
+  box-shadow: var(--shadow-tactile);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
