@@ -1,3 +1,5 @@
+import type { FabCard } from '../types/fab';
+
 export interface CuratedHero {
   id: string;
   name: string;
@@ -6,6 +8,22 @@ export interface CuratedHero {
   formatTag: 'CC' | 'Blitz';
   imageUrl: string;
   isFeatured?: boolean;
+}
+
+export function mapFabCardToHero(card: FabCard): CuratedHero {
+  const isYoung = card.types.some((type) => type.toLowerCase() === 'young');
+  return {
+    id: card.id,
+    name: card.name,
+    heroClass: card.types
+      .filter((t) => t !== 'Hero' && t !== 'Young' && t !== 'Adult')
+      .slice(0, 2)
+      .join(' '),
+    health: card.health ?? (isYoung ? 20 : 40),
+    formatTag: isYoung ? 'Blitz' : 'CC',
+    imageUrl: card.imageUrl ?? '',
+    isFeatured: card.name.toLowerCase().startsWith('aurora'),
+  };
 }
 
 /**

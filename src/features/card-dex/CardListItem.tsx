@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import {
   countSectionCards,
   getDeckFormatLimits,
@@ -24,7 +24,7 @@ function getQuantityInDeck(deck: FabDeck | null, card: FabCard): number {
 }
 
 /**
- * Displays a Flesh and Blood card with official artwork thumbnail, pitch bar, stats, rules, and deck action.
+ * Displays a Flesh and Blood card with artwork, stats, rules, online price links, and deck action.
  */
 export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProps) {
   const pitchMeta = getPitchMeta(card.pitch);
@@ -36,10 +36,10 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
     countSectionCards(activeDeck.equipment) >=
       getDeckFormatLimits(activeDeck.format).maxEquipment;
 
-  const handleAdd = () => {
-    triggerHaptic(15);
-    onAddToDeck(card);
-  };
+  const ligaFabUrl = `https://www.ligafab.com.br/?view=cards/card&card=${encodeURIComponent(card.name)}`;
+  const tcgUrl =
+    card.tcgplayerUrl ??
+    `https://www.tcgplayer.com/search/flesh-and-blood-tcg/product?q=${encodeURIComponent(card.name)}`;
 
   const buttonLabel =
     targetSection === 'hero'
@@ -109,25 +109,44 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-1">
-            {card.legalities.length > 0 ? (
-              card.legalities.map((legality) => (
-                <span
-                  key={legality}
-                  className="rounded-md border border-cashmere/15 bg-obsidian/75 px-2 py-0.5 text-xs font-medium tracking-wide text-cashmere/85"
-                >
-                  {formatLegalityLabel(legality)}
-                </span>
-              ))
-            ) : (
-              <span className="text-xs text-muted">Legalidade não informada</span>
-            )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {card.legalities.map((legality) => (
+              <span
+                key={legality}
+                className="rounded-md border border-cashmere/15 bg-obsidian/75 px-2 py-0.5 text-xs font-medium tracking-wide text-cashmere/85"
+              >
+                {formatLegalityLabel(legality)}
+              </span>
+            ))}
+
+            <a
+              href={ligaFabUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-gold/25 bg-obsidian/70 px-2.5 text-xs font-medium text-gold transition-colors hover:border-gold/55"
+            >
+              <span>Preço R$</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+
+            <a
+              href={tcgUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-cashmere/15 bg-obsidian/70 px-2.5 text-xs font-medium text-muted transition-colors hover:text-cashmere"
+            >
+              <span>TCGplayer</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
           </div>
 
           {activeDeck && (
             <button
               type="button"
-              onClick={handleAdd}
+              onClick={() => {
+                triggerHaptic(15);
+                onAddToDeck(card);
+              }}
               disabled={equipmentFull}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-gold/30 bg-thyme px-4 text-xs font-semibold text-cashmere transition-colors duration-100 hover:bg-thyme-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
             >

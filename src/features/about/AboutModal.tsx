@@ -12,8 +12,8 @@ interface AboutModalProps {
 }
 
 /**
- * Boutique "Grimório da Illy" dedication modal with interactive Tucana crest,
- * all three 60-30-10 color palettes, and one-tap PWA install action.
+ * Boutique "Grimório da Illy" dedication modal with theme-reactive crest,
+ * selectable color palettes, and one-tap app install action.
  */
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
   const theme = useAppStore((state) => state.theme);
@@ -68,7 +68,7 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold tracking-widest text-rose uppercase">
-                  Edição Especial · v2.0
+                  Edição Especial
                 </p>
                 <h2
                   id="about-modal-title"
@@ -101,16 +101,16 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
                 <span>Para a minha Manoi</span>
               </div>
               <p className="mt-2 text-sm leading-relaxed text-cashmere/95">
-                Feito todinho pra você brilhar nas mesas de Flesh and Blood em Brasília, montar
-                seu deck de Aurora, anotar cada matchup e mostrar pro pessoal um contador que
-                tem a sua cara. Te amo infinito, minha Tucana.
+                Feito todinho pra você brilhar nas mesas de Flesh and Blood, montar seu deck de
+                Aurora, anotar cada matchup e mostrar pro pessoal um contador que tem a sua cara.
+                Te amo infinito, minha Tucana.
               </p>
             </section>
 
             <section className="mt-4">
               <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
                 <Palette className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                <span>Paletas do Grimório (60-30-10)</span>
+                <span>Paletas do Grimório</span>
               </div>
 
               <div className="mt-2 space-y-2">
@@ -161,7 +161,7 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
                 )}
                 <span className="text-cashmere">
                   {isInstalled
-                    ? 'App instalado no aparelho · 100% offline-first'
+                    ? 'App instalado · funciona mesmo sem internet'
                     : isOnline
                       ? 'Pronto para instalar na tela inicial'
                       : 'Modo offline ativo'}

@@ -38,6 +38,9 @@ export function getSeatDisplayName(seat: PlayerSeat, heroName?: string): string 
  * Formats a non-zero life adjustment delta with an explicit sign.
  */
 export function formatLifeDelta(delta: number): string {
+  if (delta === 0) {
+    return '';
+  }
   return delta > 0 ? `+${delta}` : `${delta}`;
 }
 
@@ -55,16 +58,44 @@ export function formatMatchBadgeLabel(format: FabFormat, startingLife: number): 
 }
 
 /**
- * Picks one winning pointer ID uniformly from active touches.
+ * Picks a uniformly distributed integer in [0, count - 1] using Web Crypto rejection sampling
+ * to eliminate modulo bias and guarantee fair first-player draws.
+ */
+function pickUnbiasedCryptoIndex(count: number): number {
+  const maxUint32 = 0x100000000;
+  const limit = maxUint32 - (maxUint32 % count);
+  const buffer = new Uint32Array(1);
+
+  let value = limit;
+  while (value >= limit) {
+    globalThis.crypto.getRandomValues(buffer);
+    value = buffer[0] ?? 0;
+  }
+  return value % count;
+}
+
+/**
+ * Picks one winning pointer ID uniformly from active touches using Web Crypto when available.
  */
 export function pickRandomWinnerId(
   pointerIds: readonly number[],
-  randomFn: () => number = Math.random,
+  randomFn?: () => number,
 ): number | null {
   if (pointerIds.length === 0) {
     return null;
   }
-  const rawIndex = Math.floor(randomFn() * pointerIds.length);
-  const safeIndex = Math.max(0, Math.min(pointerIds.length - 1, rawIndex));
-  return pointerIds[safeIndex] ?? null;
+
+  if (randomFn) {
+    const rawIndex = Math.floor(randomFn() * pointerIds.length);
+    const safeIndex = Math.max(0, Math.min(pointerIds.length - 1, rawIndex));
+    return pointerIds[safeIndex] ?? null;
+  }
+
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const index = pickUnbiasedCryptoIndex(pointerIds.length);
+    return pointerIds[index] ?? null;
+  }
+
+  const fallbackIndex = Math.floor(Math.random() * pointerIds.length);
+  return pointerIds[fallbackIndex] ?? null;
 }

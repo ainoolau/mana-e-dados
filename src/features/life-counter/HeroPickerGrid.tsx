@@ -1,7 +1,7 @@
 import { Search, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { CURATED_HEROES, type CuratedHero } from '../../domain/fabHeroes';
-import { searchCards } from '../../services/goAgainApi';
+import { useEffect, useMemo, useState } from 'react';
+import { CURATED_HEROES, mapFabCardToHero, type CuratedHero } from '../../domain/fabHeroes';
+import { fetchAllHeroes } from '../../services/goAgainApi';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
@@ -10,8 +10,10 @@ interface HeroPickerGridProps {
   onHeroApplied: () => void;
 }
 
+type FormatFilter = 'all' | 'CC' | 'Blitz';
+
 /**
- * Visual hero artwork selector with curated FaB heroes (Aurora featured) + live GoAgain search.
+ * Auto-updating visual hero selector loading every released Flesh and Blood hero from GoAgain API.
  */
 export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
   const players = useFabGameStore((state) => state.players);
@@ -19,59 +21,41 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
 
   const [targetSeat, setTargetSeat] = useState<PlayerSeat>('player');
   const [query, setQuery] = useState('');
+  const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
   const [applyHeroHp, setApplyHeroHp] = useState(true);
-  const [remoteHeroes, setRemoteHeroes] = useState<CuratedHero[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [allHeroes, setAllHeroes] = useState<CuratedHero[]>(() => [...CURATED_HEROES]);
+  const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setRemoteHeroes([]);
-      setIsSearching(false);
-      return;
-    }
-
     const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const result = await searchCards({ name: trimmed }, controller.signal);
-        const mapped: CuratedHero[] = result.cards
-          .filter((card) =>
-            card.types.some((type) => type.toLowerCase() === 'hero'),
-          )
-          .filter((card) => Boolean(card.imageUrl))
-          .slice(0, 12)
-          .map((card) => ({
-            id: card.id,
-            name: card.name,
-            heroClass: card.classes.filter((c) => c !== 'Hero').slice(0, 2).join(' '),
-            health: card.health ?? (card.types.includes('Young') ? 20 : 40),
-            formatTag: card.types.includes('Young') ? 'Blitz' : 'CC',
-            imageUrl: card.imageUrl as string,
-          }));
-        setRemoteHeroes(mapped);
-      } catch {
-        setRemoteHeroes([]);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 350);
+    setIsSyncing(true);
 
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
+    fetchAllHeroes(controller.signal)
+      .then(({ heroes }) => {
+        if (heroes.length > 0) {
+          setAllHeroes(heroes.map(mapFabCardToHero).filter((h) => h.imageUrl.length > 0));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setIsSyncing(false);
+      });
 
-  const filteredCurated = CURATED_HEROES.filter((hero) =>
-    query.trim()
-      ? hero.name.toLowerCase().includes(query.trim().toLowerCase()) ||
-        hero.heroClass.toLowerCase().includes(query.trim().toLowerCase())
-      : true,
-  );
+    return () => controller.abort();
+  }, []);
 
-  const displayList = remoteHeroes.length > 0 ? remoteHeroes : filteredCurated;
+  const displayList = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return allHeroes.filter((hero) => {
+      if (formatFilter !== 'all' && hero.formatTag !== formatFilter) return false;
+      if (!normalized) return true;
+      return (
+        hero.name.toLowerCase().includes(normalized) ||
+        hero.heroClass.toLowerCase().includes(normalized)
+      );
+    });
+  }, [allHeroes, query, formatFilter]);
+
   const activeHeroName = players[targetSeat].heroName;
 
   const handleSelectHero = (hero: CuratedHero) => {
@@ -100,7 +84,7 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
               : 'border-cashmere/10 bg-obsidian/50 text-muted'
           }`}
         >
-          Herói da Illy ({players.player.heroName ?? 'Nenhum'})
+          Illy ({players.player.heroName ?? 'Nenhum'})
         </button>
 
         <button
@@ -129,7 +113,7 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar herói (ex.: Aurora, Enigma, Kano)..."
+            placeholder={`Buscar entre ${allHeroes.length} heróis...`}
             className="min-h-11 w-full rounded-xl border border-cashmere/15 bg-obsidian/70 pr-3 pl-9 text-sm text-cashmere placeholder:text-muted"
           />
         </div>
@@ -148,11 +132,29 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
         </button>
       </div>
 
-      {isSearching && (
-        <p className="text-center text-xs text-muted">Buscando artes oficiais...</p>
-      )}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5">
+          {(['all', 'Blitz', 'CC'] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setFormatFilter(item)}
+              className={`rounded-full border px-2.5 py-1 font-medium transition-colors touch-manipulation ${
+                formatFilter === item
+                  ? 'border-gold/50 bg-elevated text-gold'
+                  : 'border-cashmere/10 bg-obsidian/50 text-muted'
+              }`}
+            >
+              {item === 'all' ? 'Todos' : item}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] text-muted tabular-nums">
+          {isSyncing ? 'Atualizando heróis...' : `${displayList.length} heróis`}
+        </span>
+      </div>
 
-      <div className="grid max-h-64 grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+      <div className="grid max-h-60 grid-cols-2 gap-2.5 overflow-y-auto pr-1">
         {displayList.map((hero) => {
           const isSelected = activeHeroName === hero.name;
           return (

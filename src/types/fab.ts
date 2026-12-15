@@ -38,6 +38,7 @@ export interface FabCard {
   rulesText: string;
   legalities: CardLegality[];
   imageUrl?: string;
+  tcgplayerUrl?: string;
 }
 
 export interface DeckCardEntry {

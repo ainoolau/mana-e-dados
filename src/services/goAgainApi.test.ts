@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FabCard } from '../types/fab';
 import {
+  ALL_HEROES_CACHE_KEY,
   buildGoAgainUrl,
   buildQueryCacheKey,
   CARD_CATALOG_CACHE_KEY,
+  fetchAllHeroes,
   filterCatalogLocally,
   normalizeGoAgainPayload,
   searchCards,
@@ -97,6 +99,7 @@ describe('goAgainApi', () => {
           printings: [
             {
               image_url: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/AUA001-RF.webp',
+              tcgplayer_url: 'https://www.tcgplayer.com/product/577174',
             },
           ],
         },
@@ -105,6 +108,7 @@ describe('goAgainApi', () => {
     expect(fromRealGoAgainHero[0]?.health).toBe(20);
     expect(fromRealGoAgainHero[0]?.legalities).toEqual(['blitz']);
     expect(fromRealGoAgainHero[0]?.imageUrl).toContain('AUA001-RF.webp');
+    expect(fromRealGoAgainHero[0]?.tcgplayerUrl).toBe('https://www.tcgplayer.com/product/577174');
   });
 
   it('caches query results and merges into catalog on successful fetch', async () => {
@@ -217,5 +221,40 @@ describe('goAgainApi', () => {
       fromCache: false,
       offlineFallback: true,
     });
+  });
+
+  it('paginates and caches all heroes automatically from GoAgain API', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        total: 2,
+        data: [
+          {
+            unique_id: 'h-katsu',
+            name: 'Katsu',
+            health: '20',
+            types: ['Ninja', 'Hero', 'Young'],
+            printings: [{ image_url: 'https://example.com/katsu.png' }],
+          },
+          {
+            unique_id: 'h-aurora',
+            name: 'Aurora',
+            health: '20',
+            types: ['Elemental', 'Runeblade', 'Hero', 'Young'],
+            printings: [{ image_url: 'https://example.com/aurora.webp' }],
+          },
+        ],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const firstLoad = await fetchAllHeroes();
+    expect(firstLoad.fromCache).toBe(false);
+    expect(firstLoad.heroes.map((h) => h.name)).toEqual(['Aurora', 'Katsu']);
+    expect(memoryIdb.has(ALL_HEROES_CACHE_KEY)).toBe(true);
+
+    const secondLoad = await fetchAllHeroes();
+    expect(secondLoad.fromCache).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

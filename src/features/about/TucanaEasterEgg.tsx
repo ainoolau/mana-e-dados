@@ -1,10 +1,11 @@
 import { Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { ManoiCrest } from '../../components/ManoiCrest';
 import { triggerHaptic } from '../../utils/haptics';
 
 const TUCANA_CALL_STEPS = [
-  { line: 'Toque no Brasão Manoi...', sub: 'Segredo entre o Sul e Brasília' },
+  { line: 'Toque no brasão', sub: '' },
   { line: 'A-a...', sub: 'Mais um toque!' },
   { line: 'i-i...', sub: 'Quase lá, pitica...' },
   { line: 'tuc-tuc...', sub: 'Responde agora!' },
@@ -15,7 +16,7 @@ const TUCANA_CALL_STEPS = [
 ] as const;
 
 /**
- * Interactive Manoi crest easter egg celebrating the "A-a, i-i, tuc-tuc... teu primo!" inside joke.
+ * Interactive theme-reactive crest easter egg celebrating the "A-a, i-i, tuc-tuc... teu primo!" inside joke.
  */
 export function TucanaEasterEgg() {
   const [step, setStep] = useState(0);
@@ -36,14 +37,10 @@ export function TucanaEasterEgg() {
         whileTap={{ scale: 0.92 }}
         animate={isFinale ? { rotate: [0, -6, 6, -3, 0], scale: [1, 1.08, 1] } : undefined}
         transition={{ duration: 0.45 }}
-        aria-label="Brasão Manoi — tocar para revelar o segredo da Tucana"
+        aria-label="Toque no brasão"
         className="relative rounded-2xl p-0.5 shadow-jewel touch-manipulation"
       >
-        <img
-          src="/icons/icon-192.png"
-          alt="Brasão Manoi"
-          className="h-20 w-20 rounded-2xl border border-gold/55 object-cover"
-        />
+        <ManoiCrest className="h-20 w-20 rounded-2xl" />
         {isFinale && (
           <motion.span
             initial={{ scale: 0, opacity: 0 }}
@@ -55,7 +52,7 @@ export function TucanaEasterEgg() {
         )}
       </motion.button>
 
-      <div className="mt-3 min-h-[3.25rem]">
+      <div className="mt-3 min-h-[2.75rem]">
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
@@ -71,7 +68,7 @@ export function TucanaEasterEgg() {
             >
               {current.line}
             </p>
-            <p className="mt-0.5 text-xs text-rose">{current.sub}</p>
+            {current.sub && <p className="mt-0.5 text-xs text-rose">{current.sub}</p>}
           </motion.div>
         </AnimatePresence>
       </div>

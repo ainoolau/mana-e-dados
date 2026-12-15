@@ -18,11 +18,11 @@ describe('lifeCounterHelpers', () => {
     expect(getSeatDisplayName('opponent', 'Briar')).toBe('Briar');
   });
 
-  it('formats positive and negative life deltas', () => {
+  it('formats positive and negative life deltas and hides zero', () => {
     expect(formatLifeDelta(5)).toBe('+5');
     expect(formatLifeDelta(1)).toBe('+1');
     expect(formatLifeDelta(-3)).toBe('-3');
-    expect(formatLifeDelta(0)).toBe('0');
+    expect(formatLifeDelta(0)).toBe('');
   });
 
   it('formats match badge labels for cc, blitz, and custom', () => {
@@ -31,12 +31,22 @@ describe('lifeCounterHelpers', () => {
     expect(formatMatchBadgeLabel('custom', 30)).toBe('Custom 30');
   });
 
-  it('picks a random winner ID safely from active pointers', () => {
+  it('picks a random winner ID safely and fairly from active pointers', () => {
     expect(pickRandomWinnerId([])).toBeNull();
     expect(pickRandomWinnerId([10])).toBe(10);
     expect(pickRandomWinnerId([10, 20, 30], () => 0)).toBe(10);
     expect(pickRandomWinnerId([10, 20, 30], () => 0.5)).toBe(20);
     expect(pickRandomWinnerId([10, 20, 30], () => 0.999)).toBe(30);
+
+    let firstWins = 0;
+    const totalDraws = 2000;
+    for (let i = 0; i < totalDraws; i += 1) {
+      if (pickRandomWinnerId([1, 2]) === 1) {
+        firstWins += 1;
+      }
+    }
+    expect(firstWins).toBeGreaterThan(850);
+    expect(firstWins).toBeLessThan(1150);
   });
 
   it('parses positive integers with fallback for invalid inputs', () => {

@@ -3,13 +3,14 @@ import type { ReactNode } from 'react';
 import { useAppStore } from '../stores/useAppStore';
 import { triggerHaptic } from '../utils/haptics';
 import { BottomNav } from './BottomNav';
+import { ManoiCrest } from './ManoiCrest';
 
 interface AppShellProps {
   children: ReactNode;
 }
 
 /**
- * Boutique 100dvh PWA layout shell with discreet crest header on scrollable tabs and locked tabletop mode.
+ * Boutique 100dvh PWA layout shell with theme-reactive crest header on scrollable tabs and locked tabletop mode.
  */
 export function AppShell({ children }: AppShellProps) {
   const activeTab = useAppStore((state) => state.activeTab);
@@ -31,17 +32,13 @@ export function AppShell({ children }: AppShellProps) {
             aria-label="Abrir Grimório da Illy e dedicatória"
             className="flex min-h-12 items-center gap-2.5 rounded-xl pr-2 text-left transition-transform duration-100 active:scale-95 touch-manipulation"
           >
-            <img
-              src="/icons/icon-192.png"
-              alt="Brasão Manoi"
-              className="h-9 w-9 rounded-lg border border-gold/40 shadow-tactile"
-            />
+            <ManoiCrest className="h-9 w-9 shrink-0 rounded-lg shadow-tactile" />
             <div>
               <span className="block font-serif text-lg font-bold leading-tight tracking-wide text-cashmere">
                 Grimório da Illy
               </span>
               <span className="block text-[11px] font-medium tracking-wide text-rose">
-                Flesh &amp; Blood · v2.0
+                Flesh &amp; Blood
               </span>
             </div>
           </button>

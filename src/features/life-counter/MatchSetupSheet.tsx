@@ -1,6 +1,7 @@
 import { Palette, Sparkles, Swords, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { ManoiCrest } from '../../components/ManoiCrest';
 import { THEME_OPTIONS, useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { FabFormat } from '../../types/fab';
@@ -162,12 +163,7 @@ export function MatchSetupSheet({
                     }}
                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian/70 text-xs font-semibold text-gold transition-colors hover:bg-elevated active:scale-98 touch-manipulation"
                   >
-                    <img
-                      src="/icons/icon-192.png"
-                      alt=""
-                      aria-hidden="true"
-                      className="h-6 w-6 rounded-md border border-gold/40"
-                    />
+                    <ManoiCrest className="h-6 w-6 rounded-md" />
                     <span>Abrir Grimório da Illy e Dedicatória</span>
                   </button>
                 </div>

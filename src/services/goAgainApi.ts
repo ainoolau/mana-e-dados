@@ -16,6 +16,13 @@ export interface CardSearchResult {
 
 export const GO_AGAIN_CARDS_ENDPOINT = 'https://api.goagain.dev/v1/cards';
 export const CARD_CATALOG_CACHE_KEY = 'fab-cards-catalog-v1';
+export const ALL_HEROES_CACHE_KEY = 'fab-all-heroes-v1';
+const HERO_CACHE_TTL_MS = 1000 * 60 * 60 * 24;
+
+export interface CachedHeroesPayload {
+  fetchedAt: number;
+  heroes: FabCard[];
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -119,6 +126,27 @@ function readImageUrl(record: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+function readTcgplayerUrl(record: Record<string, unknown>): string | undefined {
+  const direct = readString(record, ['tcgplayerUrl', 'tcgplayer_url']);
+  if (direct) {
+    return direct;
+  }
+
+  const printings = record.printings;
+  if (Array.isArray(printings)) {
+    for (const item of printings) {
+      if (isRecord(item)) {
+        const printingUrl = readString(item, ['tcgplayer_url', 'tcgplayerUrl']);
+        if (printingUrl) {
+          return printingUrl;
+        }
+      }
+    }
+  }
+
+  return undefined;
+}
+
 function normalizeLegalityCode(raw: string): CardLegality | null {
   const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (normalized === 'cc' || normalized === 'classic_constructed') {
@@ -208,6 +236,7 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
     'text',
   ]);
   const imageUrl = readImageUrl(raw);
+  const tcgplayerUrl = readTcgplayerUrl(raw);
   const health = readNullableInt(raw, ['health']);
 
   return {
@@ -223,6 +252,7 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
     rulesText,
     legalities: readLegalities(raw),
     imageUrl,
+    ...(tcgplayerUrl ? { tcgplayerUrl } : {}),
   };
 }
 
@@ -421,4 +451,86 @@ export async function searchCards(
       offlineFallback: true,
     };
   }
+}
+
+/**
+ * Fetches every released Flesh and Blood hero card from GoAgain API (paginated automatically)
+ * with 24h IndexedDB caching so new heroes appear automatically after set releases.
+ */
+export async function fetchAllHeroes(signal?: AbortSignal): Promise<{
+  heroes: FabCard[];
+  fromCache: boolean;
+}> {
+  const cached = await safeIdbGet<CachedHeroesPayload>(ALL_HEROES_CACHE_KEY);
+  if (
+    cached &&
+    Array.isArray(cached.heroes) &&
+    cached.heroes.length > 0 &&
+    Date.now() - cached.fetchedAt < HERO_CACHE_TTL_MS
+  ) {
+    return { heroes: cached.heroes, fromCache: true };
+  }
+
+  try {
+    const collected = new Map<string, FabCard>();
+    const pageLimit = 100;
+    let offset = 0;
+    let total = pageLimit;
+
+    while (offset < total && offset < 600) {
+      const url = new URL(GO_AGAIN_CARDS_ENDPOINT);
+      url.searchParams.set('type', 'Hero');
+      url.searchParams.set('limit', String(pageLimit));
+      url.searchParams.set('offset', String(offset));
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal,
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const payload: unknown = await response.json();
+      const pageCards = normalizeGoAgainPayload(payload);
+      for (const card of pageCards) {
+        if (card.imageUrl) {
+          collected.set(card.id, card);
+        }
+      }
+
+      if (isRecord(payload) && typeof payload.total === 'number' && payload.total > 0) {
+        total = payload.total;
+      } else if (pageCards.length < pageLimit) {
+        break;
+      }
+      offset += pageLimit;
+    }
+
+    const heroes = Array.from(collected.values()).sort((a, b) => {
+      const aAurora = a.name.toLowerCase().startsWith('aurora') ? 0 : 1;
+      const bAurora = b.name.toLowerCase().startsWith('aurora') ? 0 : 1;
+      if (aAurora !== bAurora) return aAurora - bAurora;
+      return a.name.localeCompare(b.name, 'en');
+    });
+
+    if (heroes.length > 0) {
+      await safeIdbSet(ALL_HEROES_CACHE_KEY, {
+        fetchedAt: Date.now(),
+        heroes,
+      } satisfies CachedHeroesPayload);
+      return { heroes, fromCache: false };
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+  }
+
+  if (cached && Array.isArray(cached.heroes) && cached.heroes.length > 0) {
+    return { heroes: cached.heroes, fromCache: true };
+  }
+
+  return { heroes: [], fromCache: false };
 }
