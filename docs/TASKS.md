@@ -114,9 +114,9 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 06 - OpponentJournal (Caderno de Matchups) e DiceRoller
+## [x] DONE - TASK 06 - OpponentJournal (Caderno de Matchups) e DiceRoller
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #5 (https://github.com/ainoolau/mana-e-dados/issues/5)
 - **Tier:** Executor Principal (UI) / Worker Local (stores e testes)
 - **Arquivos Alvo:**
@@ -135,12 +135,12 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - `src/features/dice/DiceHistoryList.tsx`
   - `src/App.tsx`
 - **Criterios de Aceitacao:**
-  - [ ] `useJournalStore` persiste oponentes (`id`, `name`, `mainHero?`, `generalNotes`, `accentColor`) e registros de matchup (`id`, `opponentId`, `date` ISO padrao hoje, `matchup`, `outcome`, `notes`) em `localStorage` com testes Vitest.
-  - [ ] Ficha individual do oponente exibe campo editavel de Anotacoes Gerais, lista cronologica de confrontos e filtro rapido por matchup ou data.
-  - [ ] Integracao com o atalho "Anotar Partida" da Mesa abre diretamente o formulario de novo matchup.
-  - [ ] `diceEngine.ts` implementa `d4`, `d6`, `d8`, `d10`, `d12`, `d20`, `d100`, Normal, Vantagem (`2d20kh1`), Desvantagem (`2d20kl1`) e limite de 20 rolagens no historico com testes Vitest.
-  - [ ] `DiceRoller` destaca 20 natural e 1 natural, usa controles `>= 48x48px` e feedback haptico.
-  - [ ] Todos os componentes `< 200` linhas, zero `any` e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] `useJournalStore` persiste oponentes (`id`, `name`, `mainHero?`, `generalNotes`, `accentColor`) e registros de matchup (`id`, `opponentId`, `date` ISO padrao hoje, `matchup`, `outcome`, `notes`) em `localStorage` com testes Vitest.
+  - [x] Ficha individual do oponente exibe campo editavel de Anotacoes Gerais, lista cronologica de confrontos e filtro rapido por matchup ou data.
+  - [x] Integracao com o atalho "Anotar Partida" da Mesa abre diretamente o formulario de novo matchup.
+  - [x] `diceEngine.ts` implementa `d4`, `d6`, `d8`, `d10`, `d12`, `d20`, `d100`, Normal, Vantagem (`2d20kh1`), Desvantagem (`2d20kl1`) e limite de 20 rolagens no historico com testes Vitest.
+  - [x] `DiceRoller` destaca 20 natural e 1 natural, usa controles `>= 48x48px` e feedback haptico.
+  - [x] Todos os componentes `< 200` linhas, zero `any` e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
 
 ---
 
