@@ -144,9 +144,9 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 07 - AboutModal, Azure SWA Config, GitHub Actions e Auditoria PWA Final
+## [x] DONE - TASK 07 - AboutModal, Azure SWA Config, GitHub Actions e Auditoria PWA Final
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #6 (https://github.com/ainoolau/mana-e-dados/issues/6)
 - **Tier:** Orquestrador (Modelo Frontier)
 - **Arquivos Alvo:**

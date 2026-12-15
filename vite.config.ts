@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['staticwebapp.config.json'],
+      includeAssets: ['icons/icon-192.svg', 'icons/icon-512.svg', 'staticwebapp.config.json'],
       manifest: {
         name: 'Mana & Dados',
         short_name: 'Mana & Dados',
@@ -22,10 +22,27 @@ export default defineConfig({
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
+        icons: [
+          {
+            src: '/icons/icon-192.svg',
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any maskable',
+          },
+          {
+            src: '/icons/icon-512.svg',
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable',
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
       },
     }),
   ],
