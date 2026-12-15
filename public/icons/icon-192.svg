@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="Mana e Dados">
-  <rect width="192" height="192" rx="40" fill="#0E1116" />
-  <rect x="12" y="12" width="168" height="168" rx="30" fill="#161B22" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="3" />
-  <polygon points="96,30 152,62 152,130 96,162 40,130 40,62" fill="#1B4332" stroke="#D4AF37" stroke-width="5" stroke-linejoin="round" />
-  <polygon points="96,46 138,120 54,120" fill="none" stroke="#ECE0C8" stroke-opacity="0.85" stroke-width="4" stroke-linejoin="round" />
-  <circle cx="96" cy="96" r="10" fill="#D4AF37" />
-</svg>
