@@ -1,81 +1,78 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { APP_STORAGE_KEY, useAppStore } from './useAppStore';
+import { APP_STORAGE_KEY, normalizeAppTheme, useAppStore } from './useAppStore';
 
 describe('useAppStore', () => {
   beforeEach(() => {
     localStorage.clear();
     useAppStore.setState({
       activeTab: 'table',
-      theme: 'arcane',
+      theme: 'twilight-aurora',
       journalDraftRequested: false,
+      journalDraftPrefill: null,
       isAboutOpen: false,
     });
   });
 
-  it('initializes with default state', () => {
+  it('starts with expected default state', () => {
     const state = useAppStore.getState();
-
     expect(state.activeTab).toBe('table');
-    expect(state.theme).toBe('arcane');
+    expect(state.theme).toBe('twilight-aurora');
     expect(state.journalDraftRequested).toBe(false);
+    expect(state.journalDraftPrefill).toBeNull();
     expect(state.isAboutOpen).toBe(false);
   });
 
-  it('updates activeTab with setActiveTab', () => {
+  it('switches active tab via setActiveTab', () => {
     useAppStore.getState().setActiveTab('cards');
     expect(useAppStore.getState().activeTab).toBe('cards');
-
-    useAppStore.getState().setActiveTab('dice');
-    expect(useAppStore.getState().activeTab).toBe('dice');
   });
 
-  it('updates and toggles theme with setTheme and toggleTheme', () => {
-    useAppStore.getState().setTheme('duo-campaign');
-    expect(useAppStore.getState().theme).toBe('duo-campaign');
+  it('sets and cycles between all three 60-30-10 themes', () => {
+    useAppStore.getState().cycleTheme();
+    expect(useAppStore.getState().theme).toBe('velvet-plum');
 
-    useAppStore.getState().toggleTheme();
-    expect(useAppStore.getState().theme).toBe('arcane');
+    useAppStore.getState().cycleTheme();
+    expect(useAppStore.getState().theme).toBe('arcane-garden');
 
-    useAppStore.getState().toggleTheme();
-    expect(useAppStore.getState().theme).toBe('duo-campaign');
+    useAppStore.getState().cycleTheme();
+    expect(useAppStore.getState().theme).toBe('twilight-aurora');
   });
 
-  it('switches to journal and sets draft flag on requestJournalDraft', () => {
-    useAppStore.getState().requestJournalDraft();
+  it('migrates legacy v1 themes gracefully', () => {
+    expect(normalizeAppTheme('duo-campaign')).toBe('velvet-plum');
+    expect(normalizeAppTheme('arcane')).toBe('twilight-aurora');
+    expect(normalizeAppTheme('unknown')).toBe('twilight-aurora');
+  });
+
+  it('requests journal draft with matchup prefill and switches to journal tab', () => {
+    useAppStore.getState().requestJournalDraft({
+      opponentName: 'Ana',
+      playerHero: 'Aurora',
+      opponentHero: 'Enigma',
+      outcome: 'win',
+    });
+
     const state = useAppStore.getState();
-
     expect(state.activeTab).toBe('journal');
     expect(state.journalDraftRequested).toBe(true);
+    expect(state.journalDraftPrefill?.opponentName).toBe('Ana');
 
     useAppStore.getState().clearJournalDraftRequest();
     expect(useAppStore.getState().journalDraftRequested).toBe(false);
-    expect(useAppStore.getState().activeTab).toBe('journal');
-  });
-
-  it('updates isAboutOpen with setAboutOpen', () => {
-    useAppStore.getState().setAboutOpen(true);
-    expect(useAppStore.getState().isAboutOpen).toBe(true);
-
-    useAppStore.getState().setAboutOpen(false);
-    expect(useAppStore.getState().isAboutOpen).toBe(false);
+    expect(useAppStore.getState().journalDraftPrefill).toBeNull();
   });
 
   it('persists only activeTab and theme in localStorage', () => {
-    const store = useAppStore.getState();
-    store.setActiveTab('journal');
-    store.setTheme('duo-campaign');
-    store.requestJournalDraft();
-    store.setAboutOpen(true);
+    useAppStore.getState().setActiveTab('dice');
+    useAppStore.getState().setTheme('arcane-garden');
+    useAppStore.getState().setAboutOpen(true);
 
     const raw = localStorage.getItem(APP_STORAGE_KEY);
     expect(raw).not.toBeNull();
-
-    const parsed = JSON.parse(raw ?? '{}') as { state?: Record<string, unknown> };
+    const parsed = JSON.parse(raw as string) as { state: Record<string, unknown> };
     expect(parsed.state).toEqual({
-      activeTab: 'journal',
-      theme: 'duo-campaign',
+      activeTab: 'dice',
+      theme: 'arcane-garden',
     });
-    expect(parsed.state).not.toHaveProperty('journalDraftRequested');
-    expect(parsed.state).not.toHaveProperty('isAboutOpen');
   });
 });

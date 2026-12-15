@@ -1,5 +1,9 @@
 import { Plus } from 'lucide-react';
-import { countSectionCards, getDeckFormatLimits, inferCardDeckSection } from '../../domain/deckMath';
+import {
+  countSectionCards,
+  getDeckFormatLimits,
+  inferCardDeckSection,
+} from '../../domain/deckMath';
 import type { FabCard, FabDeck } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { formatLegalityLabel, getPitchMeta } from './pitchStyles';
@@ -20,7 +24,7 @@ function getQuantityInDeck(deck: FabDeck | null, card: FabCard): number {
 }
 
 /**
- * Displays a Flesh and Blood card with accessible pitch bar, combat stats, rules text, and deck action.
+ * Displays a Flesh and Blood card with official artwork thumbnail, pitch bar, stats, rules, and deck action.
  */
 export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProps) {
   const pitchMeta = getPitchMeta(card.pitch);
@@ -29,7 +33,8 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
   const equipmentFull =
     activeDeck !== null &&
     targetSection === 'equipment' &&
-    countSectionCards(activeDeck.equipment) >= getDeckFormatLimits(activeDeck.format).maxEquipment;
+    countSectionCards(activeDeck.equipment) >=
+      getDeckFormatLimits(activeDeck.format).maxEquipment;
 
   const handleAdd = () => {
     triggerHaptic(15);
@@ -46,37 +51,55 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
         : 'Adicionar';
 
   return (
-    <article className="relative flex overflow-hidden rounded-xl border border-cashmere/10 bg-slate shadow-tactile">
-      <div className={`w-1 shrink-0 ${pitchMeta.barClass}`} aria-hidden="true" />
+    <article className="relative flex overflow-hidden rounded-2xl border border-cashmere/10 bg-slate/90 shadow-tactile transition-colors hover:border-gold/30">
+      <div className={`w-1.5 shrink-0 ${pitchMeta.barClass}`} aria-hidden="true" />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="font-display text-base font-semibold tracking-tight text-cashmere">
-              {card.name}
-            </h3>
-            <p className="mt-0.5 text-xs text-muted">
-              {[...card.classes, ...card.types].join(' · ') || 'Carta de Flesh and Blood'}
-            </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
+        <div className="flex items-start gap-3">
+          {card.imageUrl && (
+            <img
+              src={card.imageUrl}
+              alt={card.name}
+              loading="lazy"
+              className="h-24 w-[4.3rem] shrink-0 rounded-xl border border-cashmere/15 bg-obsidian object-cover shadow-tactile"
+            />
+          )}
+
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display text-base font-semibold leading-snug tracking-tight text-cashmere">
+                  {card.name}
+                </h3>
+                <p className="mt-0.5 truncate text-xs text-muted">
+                  {[...card.types].join(' · ') || 'Carta de Flesh and Blood'}
+                </p>
+              </div>
+
+              <span
+                className={`shrink-0 rounded-lg border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${pitchMeta.badgeClass}`}
+              >
+                {card.pitch !== null ? `Pitch ${card.pitch}` : 'Sem Pitch'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted tabular-nums">
+              {typeof card.health === 'number' && (
+                <span className="rounded-lg bg-elevated px-2 py-1">
+                  Vida: <strong className="text-gold">{card.health}</strong>
+                </span>
+              )}
+              <span className="rounded-lg bg-elevated px-2 py-1">
+                Custo: <strong className="text-cashmere">{card.cost ?? '-'}</strong>
+              </span>
+              <span className="rounded-lg bg-elevated px-2 py-1">
+                Ataque: <strong className="text-cashmere">{card.power ?? '-'}</strong>
+              </span>
+              <span className="rounded-lg bg-elevated px-2 py-1">
+                Defesa: <strong className="text-cashmere">{card.defense ?? '-'}</strong>
+              </span>
+            </div>
           </div>
-
-          <span
-            className={`shrink-0 rounded-md border px-2 py-1 text-xs font-semibold tabular-nums ${pitchMeta.badgeClass}`}
-          >
-            {card.pitch !== null ? `Pitch ${card.pitch}` : 'Sem Pitch'}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted tabular-nums">
-          <span className="rounded-md bg-elevated px-2 py-1">
-            Custo: <strong className="text-cashmere">{card.cost ?? '-'}</strong>
-          </span>
-          <span className="rounded-md bg-elevated px-2 py-1">
-            Ataque: <strong className="text-cashmere">{card.power ?? '-'}</strong>
-          </span>
-          <span className="rounded-md bg-elevated px-2 py-1">
-            Defesa: <strong className="text-cashmere">{card.defense ?? '-'}</strong>
-          </span>
         </div>
 
         {card.rulesText && (
@@ -91,7 +114,7 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
               card.legalities.map((legality) => (
                 <span
                   key={legality}
-                  className="rounded border border-cashmere/15 bg-obsidian px-2 py-0.5 text-xs font-medium tracking-wide text-cashmere/80"
+                  className="rounded-md border border-cashmere/15 bg-obsidian/75 px-2 py-0.5 text-xs font-medium tracking-wide text-cashmere/85"
                 >
                   {formatLegalityLabel(legality)}
                 </span>
@@ -106,9 +129,9 @@ export function CardListItem({ card, activeDeck, onAddToDeck }: CardListItemProp
               type="button"
               onClick={handleAdd}
               disabled={equipmentFull}
-              className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-thyme px-4 text-xs font-semibold text-cashmere transition-colors duration-100 hover:bg-thyme-hover disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-gold/30 bg-thyme px-4 text-xs font-semibold text-cashmere transition-colors duration-100 hover:bg-thyme-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 touch-manipulation"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-4 w-4 text-gold" aria-hidden="true" />
               <span>{equipmentFull ? 'Equip. Cheio (11)' : buttonLabel}</span>
             </button>
           )}

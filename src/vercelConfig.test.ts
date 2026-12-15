@@ -42,7 +42,7 @@ describe('Vercel PWA deployment configuration', () => {
     });
     expect(manifestRule?.headers).toContainEqual({
       key: 'Content-Type',
-      value: 'application/manifest+json',
+      value: 'application/manifest+json; charset=utf-8',
     });
   });
 

@@ -1,6 +1,9 @@
 export type FabFormat = 'cc' | 'blitz' | 'custom';
+
 export type PitchValue = 1 | 2 | 3;
+
 export type CardLegality = 'cc' | 'blitz' | 'll';
+
 export type PlayerSeat = 'opponent' | 'player';
 
 export interface PlayerTableState {
@@ -10,6 +13,16 @@ export interface PlayerTableState {
   actionPoints: number;
   turnDamage: number;
   heroName?: string;
+  heroImageUrl?: string;
+}
+
+export interface LifeHistoryEntry {
+  id: string;
+  timestamp: string;
+  seat: PlayerSeat;
+  delta: number;
+  opponentLife: number;
+  playerLife: number;
 }
 
 export interface FabCard {
@@ -19,6 +32,7 @@ export interface FabCard {
   cost: number | null;
   power: number | null;
   defense: number | null;
+  health?: number | null;
   classes: string[];
   types: string[];
   rulesText: string;

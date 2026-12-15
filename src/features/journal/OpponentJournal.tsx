@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAppStore } from '../../stores/useAppStore';
+import { type JournalDraftPrefill, useAppStore } from '../../stores/useAppStore';
 import { useJournalStore } from '../../stores/useJournalStore';
 import type { MatchupEntry } from '../../types/journal';
 import { MatchupEntryForm, type MatchupFormPayload } from './MatchupEntryForm';
@@ -8,11 +8,11 @@ import { OpponentListPanel } from './OpponentListPanel';
 
 type JournalFormState =
   | { mode: 'closed' }
-  | { mode: 'create'; lockedOpponentId?: string }
+  | { mode: 'create'; lockedOpponentId?: string; prefill?: JournalDraftPrefill | null }
   | { mode: 'edit'; entry: MatchupEntry };
 
 /**
- * Orchestrates the opponent list, individual dossier, matchup form, and table shortcut drafts.
+ * Orchestrates the opponent list, individual dossier, matchup form, and prefilled table handoffs.
  */
 export function OpponentJournal() {
   const opponents = useJournalStore((state) => state.opponents);
@@ -25,6 +25,7 @@ export function OpponentJournal() {
   const deleteMatchupEntry = useJournalStore((state) => state.deleteMatchupEntry);
 
   const journalDraftRequested = useAppStore((state) => state.journalDraftRequested);
+  const journalDraftPrefill = useAppStore((state) => state.journalDraftPrefill);
   const clearJournalDraftRequest = useAppStore((state) => state.clearJournalDraftRequest);
 
   const [selectedOpponentId, setSelectedOpponentId] = useState<string | null>(null);
@@ -32,10 +33,38 @@ export function OpponentJournal() {
 
   useEffect(() => {
     if (journalDraftRequested) {
-      setFormState({ mode: 'create' });
+      const prefill = journalDraftPrefill;
+      let matchedId: string | undefined;
+
+      if (prefill?.opponentName) {
+        const normalized = prefill.opponentName.trim().toLowerCase();
+        const existing = opponents.find(
+          (person) => person.name.trim().toLowerCase() === normalized,
+        );
+        if (existing) {
+          matchedId = existing.id;
+        } else {
+          matchedId = addOpponent({
+            name: prefill.opponentName.trim(),
+            mainHero: prefill.opponentHero,
+          });
+        }
+      }
+
+      setFormState({
+        mode: 'create',
+        lockedOpponentId: matchedId,
+        prefill,
+      });
       clearJournalDraftRequest();
     }
-  }, [journalDraftRequested, clearJournalDraftRequest]);
+  }, [
+    journalDraftRequested,
+    journalDraftPrefill,
+    opponents,
+    addOpponent,
+    clearJournalDraftRequest,
+  ]);
 
   const selectedOpponent = selectedOpponentId
     ? opponents.find((item) => item.id === selectedOpponentId) ?? null
@@ -78,6 +107,7 @@ export function OpponentJournal() {
         opponents={opponents}
         initialOpponentId={selectedOpponent?.id}
         lockedOpponentId={formState.lockedOpponentId}
+        prefill={formState.prefill}
         onSubmit={handleFormSubmit}
         onCancel={() => setFormState({ mode: 'closed' })}
       />

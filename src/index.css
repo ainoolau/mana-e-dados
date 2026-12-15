@@ -1,35 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --bg-obsidian: #0E1116;
-  --bg-slate: #161B22;
-  --bg-elevated: #21262D;
-  --accent-gold: #D4AF37;
-  --accent-thyme: #1B4332;
-  --accent-thyme-hover: #2D6A4F;
-  --text-cashmere: #ECE0C8;
-  --text-muted: #8B949E;
-  --pitch-red: #E63946;
-  --pitch-yellow: #F4A261;
-  --pitch-blue: #457B9D;
-  --heal-teal: #2A9D8F;
-  --border-subtle: rgba(236, 224, 200, 0.1);
-  --border-gold: rgba(212, 175, 55, 0.45);
-  --shadow-tactile: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-sans: 'Inter', system-ui, sans-serif;
+:root,
+[data-theme="twilight-aurora"] {
+  --bg-obsidian: #151426;
+  --bg-slate: #1E1C36;
+  --bg-elevated: #2A274A;
+  --accent-gold: #F2D08B;
+  --accent-rose: #C792EA;
+  --accent-aurora: #64DFDF;
+  --accent-thyme: #4A3474;
+  --accent-thyme-hover: #5E4491;
+  --accent-glow: rgba(199, 146, 234, 0.28);
+  --text-cashmere: #F4F0FA;
+  --text-muted: #A8A2C6;
+  --pitch-red: #F25F74;
+  --pitch-yellow: #F6BD60;
+  --pitch-blue: #64B5F6;
+  --heal-teal: #5CE1C6;
 }
 
-[data-theme="duo-campaign"] {
-  --bg-obsidian: #141016;
-  --bg-slate: #1E1721;
-  --bg-elevated: #2B2130;
+[data-theme="velvet-plum"] {
+  --bg-obsidian: #1A121F;
+  --bg-slate: #25192D;
+  --bg-elevated: #32223D;
   --accent-gold: #E5C158;
-  --accent-thyme: #2B4C3F;
-  --accent-thyme-hover: #3B6856;
-  --text-cashmere: #F4E9D8;
-  --border-subtle: rgba(244, 233, 216, 0.1);
-  --border-gold: rgba(229, 193, 88, 0.45);
+  --accent-rose: #E8A0BF;
+  --accent-aurora: #F3C4D7;
+  --accent-thyme: #733B62;
+  --accent-thyme-hover: #8C4A78;
+  --accent-glow: rgba(232, 160, 191, 0.28);
+  --text-cashmere: #F7ECF0;
+  --text-muted: #BCA3B6;
+  --pitch-red: #F25F74;
+  --pitch-yellow: #F6BD60;
+  --pitch-blue: #76A9FA;
+  --heal-teal: #5AD1B8;
+}
+
+[data-theme="arcane-garden"] {
+  --bg-obsidian: #121D1A;
+  --bg-slate: #1A2A25;
+  --bg-elevated: #243932;
+  --accent-gold: #DFB76B;
+  --accent-rose: #E29578;
+  --accent-aurora: #88D4AB;
+  --accent-thyme: #245745;
+  --accent-thyme-hover: #30705A;
+  --accent-glow: rgba(226, 149, 120, 0.26);
+  --text-cashmere: #F5EFE6;
+  --text-muted: #A3B8AE;
+  --pitch-red: #EA636F;
+  --pitch-yellow: #F4B961;
+  --pitch-blue: #6CA6CD;
+  --heal-teal: #57C4A8;
 }
 
 @theme inline {
@@ -37,6 +60,8 @@
   --color-slate: var(--bg-slate);
   --color-elevated: var(--bg-elevated);
   --color-gold: var(--accent-gold);
+  --color-rose: var(--accent-rose);
+  --color-aurora: var(--accent-aurora);
   --color-thyme: var(--accent-thyme);
   --color-thyme-hover: var(--accent-thyme-hover);
   --color-cashmere: var(--text-cashmere);
@@ -45,17 +70,22 @@
   --color-pitch-yellow: var(--pitch-yellow);
   --color-pitch-blue: var(--pitch-blue);
   --color-heal-teal: var(--heal-teal);
-  --font-display: var(--font-display);
-  --font-sans: var(--font-sans);
+
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html,
   body {
+    height: 100%;
     background-color: var(--bg-obsidian);
     color: var(--text-cashmere);
     font-family: var(--font-sans);
     overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 280ms ease, color 280ms ease;
   }
 
   :focus-visible {
@@ -69,7 +99,36 @@
 }
 
 .shadow-tactile {
-  box-shadow: var(--shadow-tactile);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.shadow-jewel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 24px var(--accent-glow),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.life-text-shadow {
+  text-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.72),
+    0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes subtle-shimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.animate-aurora-shimmer {
+  animation: subtle-shimmer 6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

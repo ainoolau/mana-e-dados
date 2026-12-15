@@ -83,6 +83,28 @@ describe('goAgainApi', () => {
       cards: [{ id: 'c-3', name: 'Tunic', pitch: null, text: 'Resource.' }],
     });
     expect(fromCards[0]?.rulesText).toBe('Resource.');
+
+    const fromRealGoAgainHero = normalizeGoAgainPayload({
+      data: [
+        {
+          unique_id: 'aurora-1',
+          name: 'Aurora',
+          health: '20',
+          types: ['Elemental', 'Runeblade', 'Hero', 'Young'],
+          functional_text_plain: 'Essence of Lightning',
+          blitz_legal: true,
+          cc_legal: false,
+          printings: [
+            {
+              image_url: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/AUA001-RF.webp',
+            },
+          ],
+        },
+      ],
+    });
+    expect(fromRealGoAgainHero[0]?.health).toBe(20);
+    expect(fromRealGoAgainHero[0]?.legalities).toEqual(['blitz']);
+    expect(fromRealGoAgainHero[0]?.imageUrl).toContain('AUA001-RF.webp');
   });
 
   it('caches query results and merges into catalog on successful fetch', async () => {

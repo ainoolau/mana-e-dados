@@ -38,7 +38,10 @@ function readText(record: Record<string, unknown>, keys: string[]): string {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === 'string') {
-      return value.trim();
+      const trimmed = value.trim();
+      if (trimmed.length > 0) {
+        return trimmed;
+      }
     }
   }
   return '';
@@ -95,6 +98,27 @@ function readStringList(record: Record<string, unknown>, arrayKeys: string[], fa
   return [];
 }
 
+function readImageUrl(record: Record<string, unknown>): string | undefined {
+  const direct = readString(record, ['imageUrl', 'image_url', 'image']);
+  if (direct) {
+    return direct;
+  }
+
+  const printings = record.printings;
+  if (Array.isArray(printings)) {
+    for (const item of printings) {
+      if (isRecord(item)) {
+        const printingUrl = readString(item, ['image_url', 'imageUrl', 'image']);
+        if (printingUrl) {
+          return printingUrl;
+        }
+      }
+    }
+  }
+
+  return undefined;
+}
+
 function normalizeLegalityCode(raw: string): CardLegality | null {
   const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (normalized === 'cc' || normalized === 'classic_constructed') {
@@ -110,8 +134,19 @@ function normalizeLegalityCode(raw: string): CardLegality | null {
 }
 
 function readLegalities(record: Record<string, unknown>): CardLegality[] {
-  const raw = record.legalities ?? record.legal_in;
   const collected = new Set<CardLegality>();
+
+  if (record.cc_legal === true) {
+    collected.add('cc');
+  }
+  if (record.blitz_legal === true) {
+    collected.add('blitz');
+  }
+  if (record.ll_legal === true) {
+    collected.add('ll');
+  }
+
+  const raw = record.legalities ?? record.legal_in;
 
   if (Array.isArray(raw)) {
     for (const item of raw) {
@@ -162,10 +197,18 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
   const rawId = readString(raw, ['id', 'unique_id', 'card_id', 'slug']);
   const id = rawId ?? `${name.toLowerCase().replace(/\s+/g, '-')}-${pitch ?? 'np'}`;
 
-  const classes = readStringList(raw, ['classes'], 'class');
   const types = readStringList(raw, ['types'], 'type');
-  const rulesText = readText(raw, ['rulesText', 'functional_text', 'functionalText', 'text']);
-  const imageUrl = readString(raw, ['imageUrl', 'image_url', 'image']) ?? undefined;
+  const explicitClasses = readStringList(raw, ['classes'], 'class');
+  const classes = explicitClasses.length > 0 ? explicitClasses : types;
+  const rulesText = readText(raw, [
+    'rulesText',
+    'functional_text_plain',
+    'functional_text',
+    'functionalText',
+    'text',
+  ]);
+  const imageUrl = readImageUrl(raw);
+  const health = readNullableInt(raw, ['health']);
 
   return {
     id,
@@ -174,6 +217,7 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
     cost: readNullableInt(raw, ['cost']),
     power: readNullableInt(raw, ['power']),
     defense: readNullableInt(raw, ['defense']),
+    ...(health !== null ? { health } : {}),
     classes,
     types,
     rulesText,

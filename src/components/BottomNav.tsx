@@ -1,33 +1,32 @@
-import type { ComponentType } from 'react';
-import { BookOpen, Dices, Layers, Swords } from 'lucide-react';
+import { BookOpen, Dices, Layers, Swords, type LucideIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import { type AppTab, useAppStore } from '../stores/useAppStore';
 import { triggerHaptic } from '../utils/haptics';
 
-interface NavTabItem {
+interface NavItem {
   id: AppTab;
   label: string;
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  icon: LucideIcon;
 }
 
-const NAV_TABS: readonly NavTabItem[] = [
+const NAV_ITEMS: readonly NavItem[] = [
   { id: 'table', label: 'Mesa', icon: Swords },
-  { id: 'cards', label: 'Cartas & Decks', icon: Layers },
-  { id: 'journal', label: 'Anotações', icon: BookOpen },
+  { id: 'cards', label: 'Cartas', icon: Layers },
+  { id: 'journal', label: 'Diário', icon: BookOpen },
   { id: 'dice', label: 'Dados', icon: Dices },
 ];
 
 /**
- * Fixed bottom navigation bar with touch-first (>= 48x48px) targets and haptic feedback.
+ * Boutique touch-first bottom navigation bar with spring active pill indicator.
  */
 export function BottomNav() {
   const activeTab = useAppStore((state) => state.activeTab);
   const setActiveTab = useAppStore((state) => state.setActiveTab);
 
-  const handleTabSelect = (tab: AppTab) => {
+  const handleSelect = (tab: AppTab) => {
     if (tab === activeTab) {
       return;
     }
-
     triggerHaptic(15);
     setActiveTab(tab);
   };
@@ -35,30 +34,31 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegação principal"
-      className="shrink-0 border-t border-cashmere/10 bg-slate pb-[env(safe-area-inset-bottom)]"
+      className="z-30 shrink-0 border-t border-cashmere/10 bg-slate/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid h-16 grid-cols-4">
-        {NAV_TABS.map(({ id, label, icon: Icon }) => {
+      <div className="mx-auto grid h-16 max-w-xl grid-cols-4 px-2">
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
-
           return (
             <button
               key={id}
               type="button"
-              onClick={() => handleTabSelect(id)}
+              onClick={() => handleSelect(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-1 text-xs font-medium transition-colors duration-100 touch-manipulation ${
+              className={`relative flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium transition-colors duration-150 active:scale-95 touch-manipulation ${
                 isActive ? 'text-gold' : 'text-muted hover:text-cashmere'
               }`}
             >
               {isActive && (
-                <span
+                <motion.span
+                  layoutId="bottom-nav-active-pill"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                   aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-10 rounded-full bg-gold"
+                  className="pointer-events-none absolute inset-x-2 inset-y-1.5 rounded-xl border border-gold/30 bg-elevated/85 shadow-tactile"
                 />
               )}
-              <Icon className="h-5 w-5 shrink-0" aria-hidden={true} />
-              <span className="max-w-full truncate leading-tight">{label}</span>
+              <Icon className="relative z-10 h-5 w-5" aria-hidden="true" />
+              <span className="relative z-10 truncate leading-none">{label}</span>
             </button>
           );
         })}

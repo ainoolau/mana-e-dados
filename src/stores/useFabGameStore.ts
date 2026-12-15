@@ -1,181 +1,308 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { FabFormat, PitchValue, PlayerSeat, PlayerTableState } from '../types/fab';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { DEFAULT_OPPONENT_HERO, DEFAULT_PLAYER_HERO } from '../domain/fabHeroes';
 import {
-  getStartingLifeForFormat,
-  createInitialPlayerState,
-  applyLifeDelta,
-  getPitchResourceValue,
-  applyFloatingPitchDelta,
   applyActionPointsDelta,
+  applyFloatingPitchDelta,
+  applyLifeDelta,
   applyTurnDamageDelta,
+  createInitialPlayerState,
   createResetTurnState,
+  getPitchResourceValue,
+  getStartingLifeForFormat,
 } from '../domain/fabRules';
+import type {
+  FabFormat,
+  LifeHistoryEntry,
+  PitchValue,
+  PlayerSeat,
+  PlayerTableState,
+} from '../types/fab';
 
-interface FabGameState {
+export interface HeroSelectionInput {
+  name: string;
+  imageUrl?: string;
+  health?: number | null;
+  applyHealth?: boolean;
+}
+
+export interface FabGameState {
   format: FabFormat;
   customStartingLife: number;
+  opponentName: string;
   players: Record<PlayerSeat, PlayerTableState>;
+  lifeHistory: LifeHistoryEntry[];
+
   adjustLife: (seat: PlayerSeat, delta: number) => void;
   setPlayerStartingLife: (seat: PlayerSeat, startingLife: number) => void;
   setPlayerHeroName: (seat: PlayerSeat, heroName: string) => void;
+  setPlayerHero: (seat: PlayerSeat, hero: HeroSelectionInput) => void;
+  setOpponentName: (name: string) => void;
   addPitchByColor: (seat: PlayerSeat, pitch: PitchValue) => void;
   adjustFloatingPitch: (seat: PlayerSeat, delta: number) => void;
   adjustActionPoints: (seat: PlayerSeat, delta: number) => void;
   adjustTurnDamage: (seat: PlayerSeat, delta: number) => void;
   resetTurn: (seat?: PlayerSeat) => void;
   resetMatch: (format: FabFormat, customLife?: number) => void;
+  clearLifeHistory: () => void;
 }
 
-const defaultStartingLife = 40;
+export const FAB_GAME_STORAGE_KEY = 'mana-e-dados-fab-game-v1';
+const COALESCE_WINDOW_MS = 2500;
+const MAX_LIFE_HISTORY = 60;
+
+function createHistoryId(): string {
+  return `lh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function appendLifeHistory(
+  history: LifeHistoryEntry[],
+  seat: PlayerSeat,
+  delta: number,
+  opponentLife: number,
+  playerLife: number,
+): LifeHistoryEntry[] {
+  const now = Date.now();
+  const latest = history[0];
+
+  if (
+    latest &&
+    latest.seat === seat &&
+    now - Date.parse(latest.timestamp) <= COALESCE_WINDOW_MS
+  ) {
+    const mergedDelta = latest.delta + delta;
+    if (mergedDelta === 0) {
+      return history.slice(1);
+    }
+    const updated: LifeHistoryEntry = {
+      ...latest,
+      timestamp: new Date(now).toISOString(),
+      delta: mergedDelta,
+      opponentLife,
+      playerLife,
+    };
+    return [updated, ...history.slice(1)];
+  }
+
+  const nextEntry: LifeHistoryEntry = {
+    id: createHistoryId(),
+    timestamp: new Date(now).toISOString(),
+    seat,
+    delta,
+    opponentLife,
+    playerLife,
+  };
+
+  return [nextEntry, ...history].slice(0, MAX_LIFE_HISTORY);
+}
+
+function buildInitialPlayers(
+  startingLife: number,
+  existing?: Record<PlayerSeat, PlayerTableState>,
+): Record<PlayerSeat, PlayerTableState> {
+  return {
+    opponent: {
+      ...createInitialPlayerState(
+        startingLife,
+        existing?.opponent.heroName ?? DEFAULT_OPPONENT_HERO.name,
+      ),
+      heroImageUrl: existing?.opponent.heroImageUrl ?? DEFAULT_OPPONENT_HERO.imageUrl,
+    },
+    player: {
+      ...createInitialPlayerState(
+        startingLife,
+        existing?.player.heroName ?? DEFAULT_PLAYER_HERO.name,
+      ),
+      heroImageUrl: existing?.player.heroImageUrl ?? DEFAULT_PLAYER_HERO.imageUrl,
+    },
+  };
+}
 
 export const useFabGameStore = create<FabGameState>()(
   persist(
     (set) => ({
-      format: 'cc',
-      customStartingLife: defaultStartingLife,
-      players: {
-        player: createInitialPlayerState(defaultStartingLife, 'Player Hero'),
-        opponent: createInitialPlayerState(defaultStartingLife, 'Opponent Hero'),
-      },
+      format: 'blitz',
+      customStartingLife: 20,
+      opponentName: '',
+      players: buildInitialPlayers(20),
+      lifeHistory: [],
+
       adjustLife: (seat, delta) =>
         set((state) => {
           const current = state.players[seat];
-          if (!current) return state;
-          return {
-            players: {
-              ...state.players,
-              [seat]: {
-                ...current,
-                life: applyLifeDelta(current.life, delta),
-              },
+          const nextLife = applyLifeDelta(current.life, delta);
+          const actualDelta = nextLife - current.life;
+          if (actualDelta === 0) {
+            return state;
+          }
+
+          const nextPlayers: Record<PlayerSeat, PlayerTableState> = {
+            ...state.players,
+            [seat]: {
+              ...current,
+              life: nextLife,
             },
           };
+
+          return {
+            players: nextPlayers,
+            lifeHistory: appendLifeHistory(
+              state.lifeHistory,
+              seat,
+              actualDelta,
+              nextPlayers.opponent.life,
+              nextPlayers.player.life,
+            ),
+          };
         }),
+
       setPlayerStartingLife: (seat, startingLife) =>
         set((state) => {
-          const current = state.players[seat];
-          if (!current) return state;
-          const safeLife = startingLife >= 1 ? startingLife : 1;
-          const diff = safeLife - current.startingLife;
-          const newLife = applyLifeDelta(current.life, diff);
+          const validLife =
+            Number.isFinite(startingLife) && startingLife >= 1
+              ? Math.floor(startingLife)
+              : 1;
           return {
-            customStartingLife: seat === 'player' ? safeLife : state.customStartingLife,
             players: {
               ...state.players,
               [seat]: {
-                ...current,
-                startingLife: safeLife,
-                life: newLife,
+                ...state.players[seat],
+                startingLife: validLife,
+                life: validLife,
               },
             },
           };
         }),
+
       setPlayerHeroName: (seat, heroName) =>
+        set((state) => ({
+          players: {
+            ...state.players,
+            [seat]: {
+              ...state.players[seat],
+              heroName: heroName.trim() || undefined,
+            },
+          },
+        })),
+
+      setPlayerHero: (seat, hero) =>
         set((state) => {
           const current = state.players[seat];
-          if (!current) return state;
+          const validHealth =
+            hero.applyHealth &&
+            typeof hero.health === 'number' &&
+            Number.isFinite(hero.health) &&
+            hero.health >= 1
+              ? Math.floor(hero.health)
+              : null;
+
           return {
             players: {
               ...state.players,
               [seat]: {
                 ...current,
-                heroName,
+                heroName: hero.name.trim() || undefined,
+                heroImageUrl: hero.imageUrl,
+                startingLife: validHealth ?? current.startingLife,
+                life: validHealth ?? current.life,
               },
             },
           };
         }),
+
+      setOpponentName: (name) => set({ opponentName: name }),
+
       addPitchByColor: (seat, pitch) =>
         set((state) => {
-          const current = state.players[seat];
-          if (!current) return state;
-          const value = getPitchResourceValue(pitch);
+          const amount = getPitchResourceValue(pitch);
           return {
             players: {
               ...state.players,
               [seat]: {
-                ...current,
-                floatingPitch: applyFloatingPitchDelta(current.floatingPitch, value),
+                ...state.players[seat],
+                floatingPitch: applyFloatingPitchDelta(
+                  state.players[seat].floatingPitch,
+                  amount,
+                ),
               },
             },
           };
         }),
+
       adjustFloatingPitch: (seat, delta) =>
-        set((state) => {
-          const current = state.players[seat];
-          if (!current) return state;
-          return {
-            players: {
-              ...state.players,
-              [seat]: {
-                ...current,
-                floatingPitch: applyFloatingPitchDelta(current.floatingPitch, delta),
-              },
+        set((state) => ({
+          players: {
+            ...state.players,
+            [seat]: {
+              ...state.players[seat],
+              floatingPitch: applyFloatingPitchDelta(
+                state.players[seat].floatingPitch,
+                delta,
+              ),
             },
-          };
-        }),
+          },
+        })),
+
       adjustActionPoints: (seat, delta) =>
-        set((state) => {
-          const current = state.players[seat];
-          if (!current) return state;
-          return {
-            players: {
-              ...state.players,
-              [seat]: {
-                ...current,
-                actionPoints: applyActionPointsDelta(current.actionPoints, delta),
-              },
+        set((state) => ({
+          players: {
+            ...state.players,
+            [seat]: {
+              ...state.players[seat],
+              actionPoints: applyActionPointsDelta(
+                state.players[seat].actionPoints,
+                delta,
+              ),
             },
-          };
-        }),
+          },
+        })),
+
       adjustTurnDamage: (seat, delta) =>
-        set((state) => {
-          const current = state.players[seat];
-          if (!current) return state;
-          return {
-            players: {
-              ...state.players,
-              [seat]: {
-                ...current,
-                turnDamage: applyTurnDamageDelta(current.turnDamage, delta),
-              },
+        set((state) => ({
+          players: {
+            ...state.players,
+            [seat]: {
+              ...state.players[seat],
+              turnDamage: applyTurnDamageDelta(state.players[seat].turnDamage, delta),
             },
-          };
-        }),
+          },
+        })),
+
       resetTurn: (seat) =>
         set((state) => {
           if (seat) {
-            const current = state.players[seat];
-            if (!current) return state;
             return {
               players: {
                 ...state.players,
-                [seat]: createResetTurnState(current),
+                [seat]: createResetTurnState(state.players[seat]),
               },
             };
           }
           return {
             players: {
-              player: createResetTurnState(state.players.player),
               opponent: createResetTurnState(state.players.opponent),
+              player: createResetTurnState(state.players.player),
             },
           };
         }),
+
       resetMatch: (format, customLife) =>
-        set(() => {
-          const life = getStartingLifeForFormat(format, customLife);
+        set((state) => {
+          const startingLife = getStartingLifeForFormat(format, customLife);
           return {
             format,
-            customStartingLife: format === 'custom' && customLife && customLife >= 1 ? customLife : life,
-            players: {
-              player: createInitialPlayerState(life, 'Player Hero'),
-              opponent: createInitialPlayerState(life, 'Opponent Hero'),
-            },
+            customStartingLife:
+              format === 'custom' ? startingLife : state.customStartingLife,
+            players: buildInitialPlayers(startingLife, state.players),
+            lifeHistory: [],
           };
         }),
+
+      clearLifeHistory: () => set({ lifeHistory: [] }),
     }),
     {
-      name: 'mana-e-dados-fab-game-v1',
-    }
-  )
+      name: FAB_GAME_STORAGE_KEY,
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
 );
