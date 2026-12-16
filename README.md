@@ -92,6 +92,7 @@ Consulte [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) para configurar banco,
 - [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) — Configuracao do Supabase e RLS
 - [docs/DEPLOY_WORKFLOW.md](docs/DEPLOY_WORKFLOW.md) — Fluxo Desenvolvimento -> Homologacao -> Producao
 - [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) — Relatorio de auditoria de seguranca, producao e UX
+- [CHANGELOG.md](CHANGELOG.md) — Historico detalhado de versoes e mudancas
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Guia de contribuicao open-source
 - [SECURITY.md](SECURITY.md) — Politica e arquitetura de seguranca
 
