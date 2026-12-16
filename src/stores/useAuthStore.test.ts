@@ -39,4 +39,10 @@ describe('useAuthStore', () => {
     expect(ok).toBe(false);
     expect(useAuthStore.getState().authError).toContain('não configurada');
   });
+
+  it('rejects password updates when logged out', async () => {
+    const ok = await useAuthStore.getState().updatePassword('novaSenha123');
+    expect(ok).toBe(false);
+    expect(useAuthStore.getState().authError).toContain('Entre na sua conta');
+  });
 });

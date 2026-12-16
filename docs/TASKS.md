@@ -235,13 +235,27 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 12 - Valor Total do Deck e Faltantes via Precos TCGplayer (Serverless + Cache 24h)
+## [x] DONE - TASK 12 - Valor Total do Deck e Faltantes via Precos TCGplayer (Serverless + Cache 24h)
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #11 (https://github.com/ainoolau/mana-e-dados/issues/11)
 - **Tier:** Orquestrador (Modelo Frontier)
 - **Criterios de Aceitacao:**
-  - [ ] Endpoint `api/card-prices.ts` consulta agregador de precos TCGplayer (USD) com rate limit por usuario/IP e cache compartilhado de 24h.
-  - [ ] `deckPricing.ts` calcula valor total do deck e valor estimado apenas das cartas faltantes (descontando `useCollectionStore`) com testes Vitest.
-  - [ ] `DeckValueCard` exibe valor total (US$), quanto falta gastar e mantem atalhos para LigaFAB (R$) e TCGplayer.
-  - [ ] Zero `any`, componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] Endpoint `api/card-prices.ts` consulta agregador de precos TCGplayer (USD) com rate limit por usuario/IP e cache compartilhado de 24h.
+  - [x] `deckPricing.ts` calcula valor total do deck e valor estimado apenas das cartas faltantes (descontando `useCollectionStore`) com testes Vitest.
+  - [x] `DeckValueCard` exibe valor total (US$), quanto falta gastar e mantem atalhos para LigaFAB (R$) e TCGplayer.
+  - [x] Zero `any`, componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+
+---
+
+## [ ] TODO - TASK 13 - Ativar Login via Google OAuth (Google Cloud + Supabase + Vercel)
+
+- **Status:** TODO
+- **Issue:** #12 (https://github.com/ainoolau/mana-e-dados/issues/12)
+- **Tier:** Orquestrador / Configuracao de Provedor
+- **Criterios de Aceitacao:**
+  - [ ] OAuth 2.0 Client ID criado no Google Cloud Console com redirect URI `https://tndclyzmlrhaiquysrok.supabase.co/auth/v1/callback`.
+  - [ ] Provedor Google ativado em Supabase -> Authentication -> Providers -> Google com Client ID e Client Secret.
+  - [ ] Site URL (`https://mana-e-dados.vercel.app`) e Redirect URLs configuradas no Supabase Auth.
+  - [ ] Variavel `VITE_ENABLE_GOOGLE_AUTH=true` cadastrada na Vercel e redeploy realizado.
+  - [ ] Login via Google validado mantendo isolamento RLS e deteccao automatica do Modo VIP da Illy.

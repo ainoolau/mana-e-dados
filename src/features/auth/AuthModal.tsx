@@ -1,12 +1,13 @@
-import { CloudOff, LogOut, RefreshCw, ShieldCheck, UserRound, X } from 'lucide-react';
+import { CloudOff, Info, UserRound, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { isSupabaseConfigured } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { triggerHaptic } from '../../utils/haptics';
+import { AccountInfoPanel } from './AccountInfoPanel';
 import { AuthCredentialsForm } from './AuthCredentialsForm';
 
 /**
- * Optional authentication, guest display name, and Supabase cloud sync modal.
+ * Profile & account modal: always lets user edit table name; shows account info & password
+ * controls when signed in, or guest-mode limits + sign-in form when logged out.
  */
 export function AuthModal() {
   const isOpen = useAuthStore((state) => state.isAuthModalOpen);
@@ -14,11 +15,8 @@ export function AuthModal() {
   const user = useAuthStore((state) => state.user);
   const displayName = useAuthStore((state) => state.displayName);
   const setDisplayName = useAuthStore((state) => state.setDisplayName);
-  const syncStatus = useAuthStore((state) => state.syncStatus);
   const authError = useAuthStore((state) => state.authError);
   const authMessage = useAuthStore((state) => state.authMessage);
-  const signOut = useAuthStore((state) => state.signOut);
-  const syncNow = useAuthStore((state) => state.syncNow);
 
   return (
     <AnimatePresence>
@@ -44,10 +42,12 @@ export function AuthModal() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 id="auth-modal-title" className="font-serif text-2xl font-bold text-cashmere">
-                  Conta e Perfil
+                  {user ? 'Sua Conta' : 'Perfil e Conta'}
                 </h2>
                 <p className="text-xs text-muted">
-                  Salve seus decks, coleção e diário com segurança por usuário
+                  {user
+                    ? 'Gerencie seu nome na mesa, sincronização e senha'
+                    : 'Você pode usar sem conta ou entrar para salvar na nuvem'}
                 </p>
               </div>
               <button
@@ -66,7 +66,7 @@ export function AuthModal() {
                 className="flex items-center gap-1.5 text-xs font-semibold text-muted uppercase"
               >
                 <UserRound className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                <span>Seu nome na mesa</span>
+                <span>Seu nome na mesa (editável sempre)</span>
               </label>
               <input
                 id="profile-display-name"
@@ -78,58 +78,39 @@ export function AuthModal() {
               />
             </div>
 
-            {!isSupabaseConfigured ? (
-              <div className="mt-4 rounded-2xl border border-cashmere/15 bg-obsidian/65 p-4 text-xs leading-relaxed text-muted">
-                <div className="flex items-center gap-2 font-semibold text-cashmere">
-                  <CloudOff className="h-4 w-4 text-pitch-yellow" aria-hidden="true" />
-                  <span>Modo Local Offline Ativo</span>
-                </div>
-                <p className="mt-1.5">
-                  Todos os seus decks, cartas da coleção e anotações já ficam salvos neste
-                  aparelho. Assim que as chaves do Supabase forem vinculadas, o login e a
-                  sincronização em nuvem ficam disponíveis aqui automaticamente.
-                </p>
-              </div>
-            ) : user ? (
-              <div className="mt-4 space-y-3 rounded-2xl border border-gold/25 bg-obsidian/65 p-4">
-                <div className="flex items-center gap-2 text-xs text-heal-teal">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Conectado com dados isolados por conta (RLS)</span>
-                </div>
-                <p className="truncate text-sm font-semibold text-cashmere">{user.email}</p>
-
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={syncStatus === 'syncing'}
-                    onClick={() => {
-                      triggerHaptic(15);
-                      void syncNow();
-                    }}
-                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-gold/30 bg-thyme px-3 text-xs font-semibold text-cashmere hover:bg-thyme-hover disabled:opacity-50 touch-manipulation"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span>{syncStatus === 'syncing' ? 'Sincronizando...' : 'Sincronizar'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(15);
-                      void signOut();
-                    }}
-                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-cashmere/15 bg-elevated px-3 text-xs font-semibold text-muted hover:text-pitch-red touch-manipulation"
-                  >
-                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Sair</span>
-                  </button>
-                </div>
-              </div>
+            {user ? (
+              <AccountInfoPanel />
             ) : (
-              <AuthCredentialsForm />
+              <>
+                <section className="mt-4 rounded-2xl border border-cashmere/15 bg-obsidian/65 p-3.5 text-xs leading-relaxed text-muted">
+                  <div className="flex items-center gap-2 font-semibold text-cashmere">
+                    <Info className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                    <span>Como funciona jogar sem conta</span>
+                  </div>
+                  <ul className="mt-2 list-disc space-y-1 pl-4">
+                    <li>
+                      <strong className="text-cashmere">Liberado sem login:</strong> mesa 1v1,
+                      turnos, relógio, busca de cartas, decks, coleção, diário e dados (mesmo sem
+                      internet).
+                    </li>
+                    <li>
+                      <strong className="text-pitch-yellow">Limites sem conta:</strong> os dados
+                      ficam salvos <strong className="text-cashmere">apenas neste aparelho</strong>{' '}
+                      — não sincronizam entre celular/PC e podem ser perdidos se você limpar os
+                      dados do navegador ou trocar de celular.
+                    </li>
+                  </ul>
+                </section>
+
+                {isSupabaseConfigured ? (
+                  <AuthCredentialsForm />
+                ) : (
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-cashmere/10 bg-elevated/60 px-3 py-2.5 text-xs text-muted">
+                    <CloudOff className="h-4 w-4 shrink-0 text-pitch-yellow" aria-hidden="true" />
+                    <span>Sincronização em nuvem indisponível neste ambiente.</span>
+                  </div>
+                )}
+              </>
             )}
 
             {authError && (

@@ -28,15 +28,17 @@ export interface AuthState {
   initAuth: () => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<boolean>;
   signUpWithPassword: (email: string, password: string, displayName: string) => Promise<boolean>;
+  updatePassword: (newPassword: string) => Promise<boolean>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
 }
 
 export const AUTH_STORAGE_KEY = 'grimorio-fab-profile-v1';
+let authListenerBound = false;
 
 /**
- * Manages optional Supabase authentication, local guest profile name, VIP status, and cloud sync.
+ * Manages optional Supabase authentication, guest profile name, password changes, VIP status, and cloud sync.
  */
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -59,6 +61,23 @@ export const useAuthStore = create<AuthState>()(
 
       initAuth: async () => {
         if (!supabase) return;
+
+        if (!authListenerBound) {
+          authListenerBound = true;
+          supabase.auth.onAuthStateChange((_event, session) => {
+            const nextUser = session?.user;
+            if (nextUser?.id && nextUser.email) {
+              const prevId = get().user?.id;
+              set({ user: { id: nextUser.id, email: nextUser.email } });
+              if (prevId !== nextUser.id) {
+                void get().syncNow();
+              }
+            } else {
+              set({ user: null, isCloudVip: false, syncStatus: 'idle' });
+            }
+          });
+        }
+
         const { data } = await supabase.auth.getSession();
         const sessionUser = data.session?.user;
         if (sessionUser?.id && sessionUser.email) {
@@ -107,6 +126,25 @@ export const useAuthStore = create<AuthState>()(
         } else {
           set({ authMessage: 'Conta criada! Confira seu e-mail para confirmar o acesso.' });
         }
+        return true;
+      },
+
+      updatePassword: async (newPassword) => {
+        if (!supabase || !get().user) {
+          set({ authError: 'Entre na sua conta para alterar a senha.' });
+          return false;
+        }
+        if (newPassword.length < 6) {
+          set({ authError: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+          return false;
+        }
+        set({ authError: null, authMessage: null });
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) {
+          set({ authError: error.message });
+          return false;
+        }
+        set({ authMessage: 'Senha atualizada com sucesso!' });
         return true;
       },
 

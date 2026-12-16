@@ -8,6 +8,7 @@ import { DeckGuidePanel } from './DeckGuidePanel';
 import { DeckMissingPanel } from './DeckMissingPanel';
 import { DeckSectionList } from './DeckSectionList';
 import { DeckToolbar } from './DeckToolbar';
+import { DeckValueCard } from './DeckValueCard';
 import { ImportDeckModal } from './ImportDeckModal';
 import { PitchCurveBar } from './PitchCurveBar';
 
@@ -80,6 +81,7 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
       ) : (
         <>
           <PitchCurveBar deck={activeDeck} />
+          <DeckValueCard deck={activeDeck} ownedByKey={ownedByKey} />
           <DeckGuidePanel key={activeDeck.id} deck={activeDeck} onUpdateGuide={updateDeckGuide} />
           <DeckMissingPanel deck={activeDeck} ownedByKey={ownedByKey} onMarkOwned={(card, qty) => adjustOwnedQuantity(card, qty)} />
 
