@@ -1,4 +1,4 @@
-import { RotateCcw, Sparkles, TimerReset, UserRound } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Sparkles, TimerReset, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { useJournalStore } from '../../stores/useJournalStore';
@@ -9,18 +9,24 @@ import { parsePositiveInt } from './lifeCounterHelpers';
 interface MatchTabPanelProps {
   onStartFormat: (format: FabFormat, customLife?: number) => void;
   onResetTimer: () => void;
+  onReturnToSetup?: () => void;
 }
 
 /**
  * Opponent selector (synced with Illy's journal), format/timer reset controls,
  * and optional Pitch/AP tabletop overlay toggle.
  */
-export function MatchTabPanel({ onStartFormat, onResetTimer }: MatchTabPanelProps) {
+export function MatchTabPanel({
+  onStartFormat,
+  onResetTimer,
+  onReturnToSetup,
+}: MatchTabPanelProps) {
   const format = useFabGameStore((state) => state.format);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const setOpponentName = useFabGameStore((state) => state.setOpponentName);
   const showPitchTracker = useFabGameStore((state) => state.showPitchTracker);
   const setShowPitchTracker = useFabGameStore((state) => state.setShowPitchTracker);
+  const returnToSetup = useFabGameStore((state) => state.returnToSetup);
   const opponents = useJournalStore((state) => state.opponents);
   const [customLifeInput, setCustomLifeInput] = useState('30');
 
@@ -159,6 +165,22 @@ export function MatchTabPanel({ onStartFormat, onResetTimer }: MatchTabPanelProp
         >
           <span className="h-4.5 w-4.5 rounded-full bg-cashmere shadow-tactile" />
         </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          triggerHaptic(20);
+          if (onReturnToSetup) {
+            onReturnToSetup();
+          } else {
+            returnToSetup();
+          }
+        }}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cashmere/15 bg-obsidian/70 px-3 text-xs font-semibold text-cashmere transition-colors hover:border-gold/45 hover:text-gold active:scale-98 touch-manipulation"
+      >
+        <ArrowLeft className="h-4 w-4 text-rose" aria-hidden="true" />
+        <span>Voltar para Configurar Combate</span>
       </button>
     </div>
   );

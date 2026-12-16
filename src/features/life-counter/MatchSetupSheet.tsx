@@ -29,6 +29,7 @@ export function MatchSetupSheet({
 }: MatchSetupSheetProps) {
   const format = useFabGameStore((state) => state.format);
   const resetMatch = useFabGameStore((state) => state.resetMatch);
+  const returnToSetup = useFabGameStore((state) => state.returnToSetup);
   const theme = useAppStore((state) => state.theme);
   const setTheme = useAppStore((state) => state.setTheme);
   const setAboutOpen = useAppStore((state) => state.setAboutOpen);
@@ -117,6 +118,12 @@ export function MatchSetupSheet({
                 <MatchTabPanel
                   onStartFormat={handleStartFormat}
                   onResetTimer={() => {
+                    onResetTimer(format);
+                    onClose();
+                  }}
+                  onReturnToSetup={() => {
+                    triggerHaptic(20);
+                    returnToSetup();
                     onResetTimer(format);
                     onClose();
                   }}

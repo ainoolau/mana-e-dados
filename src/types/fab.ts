@@ -1,5 +1,7 @@
 export type FabFormat = 'cc' | 'blitz' | 'custom';
 
+export type MatchStatus = 'setup' | 'playing' | 'finished';
+
 export type PitchValue = 1 | 2 | 3;
 
 export type CardLegality = 'cc' | 'blitz' | 'll';

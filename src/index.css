@@ -85,7 +85,21 @@
     font-family: var(--font-sans);
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
+    caret-color: transparent;
     transition: background-color 280ms ease, color 280ms ease;
+  }
+
+  button,
+  main,
+  section,
+  nav {
+    caret-color: transparent;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--accent-gold);
   }
 
   :focus-visible {

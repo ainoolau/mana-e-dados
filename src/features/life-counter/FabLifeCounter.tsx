@@ -3,22 +3,27 @@ import { buildTurnHistorySummary } from '../../domain/turnRules';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
+import type { FabFormat } from '../../types/fab';
 import type { MatchupOutcome } from '../../types/journal';
 import { CenterControlsBar } from './CenterControlsBar';
 import { FirstPlayerTouch } from './FirstPlayerTouch';
 import { LifeHistoryModal } from './LifeHistoryModal';
 import { MatchSetupSheet, type SetupSheetTab } from './MatchSetupSheet';
+import { MatchStartScreen } from './MatchStartScreen';
 import { PlayerPane } from './PlayerPane';
 import { useRoundTimer } from './useRoundTimer';
+import { VictoryOverlay } from './VictoryOverlay';
 
 /**
- * Clean full-art 1v1 Flesh and Blood tabletop counter with dual-visibility round/turn clocks,
- * turn tracking, life history, integrated starter draw, and opponent journal handoff.
+ * Clean full-art 1v1 Flesh and Blood tabletop counter with pre-match lobby,
+ * victory overlay, dual-visibility round/turn clocks, and journal handoff.
  */
 export function FabLifeCounter() {
   useWakeLock(true);
 
   const format = useFabGameStore((state) => state.format);
+  const matchStatus = useFabGameStore((state) => state.matchStatus);
+  const winnerSeat = useFabGameStore((state) => state.winnerSeat);
   const players = useFabGameStore((state) => state.players);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const lifeHistory = useFabGameStore((state) => state.lifeHistory);
@@ -27,9 +32,13 @@ export function FabLifeCounter() {
   const turnStartedAt = useFabGameStore((state) => state.turnStartedAt);
   const turnLogs = useFabGameStore((state) => state.turnLogs);
   const setStartingSeat = useFabGameStore((state) => state.setStartingSeat);
+  const startMatch = useFabGameStore((state) => state.startMatch);
+  const returnToSetup = useFabGameStore((state) => state.returnToSetup);
+  const dismissVictory = useFabGameStore((state) => state.dismissVictory);
+  const resetMatch = useFabGameStore((state) => state.resetMatch);
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
 
-  const timer = useRoundTimer(format, turnStartedAt);
+  const timer = useRoundTimer(format, turnStartedAt, matchStatus === 'playing');
 
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupInitialTab, setSetupInitialTab] = useState<SetupSheetTab>('match');
@@ -39,6 +48,22 @@ export function FabLifeCounter() {
   const openSetupTab = (tab: SetupSheetTab) => {
     setSetupInitialTab(tab);
     setSetupOpen(true);
+  };
+
+  const handleStartMatch = () => {
+    startMatch();
+    timer.reset(format);
+    timer.start();
+  };
+
+  const handleLobbyFormatSelected = (nextFormat: FabFormat, customLife?: number) => {
+    resetMatch(nextFormat, customLife);
+    timer.reset(nextFormat);
+  };
+
+  const handleNewMatch = () => {
+    returnToSetup();
+    timer.reset(format);
   };
 
   const handleAnnotateMatch = () => {
@@ -71,37 +96,49 @@ export function FabLifeCounter() {
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-obsidian select-none">
-      <PlayerPane
-        seat="opponent"
-        rotated
-        roundTime={timer.formattedTime}
-        turnTime={timer.formattedTurnTime}
-        isLowTime={timer.isLowTime}
-        isExpired={timer.isExpired}
-        onOpenSetup={openSetupTab}
-      />
+      {matchStatus === 'setup' ? (
+        <MatchStartScreen
+          onOpenThemes={() => openSetupTab('themes')}
+          onOpenHeroes={() => openSetupTab('heroes')}
+          onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
+          onFormatSelected={handleLobbyFormatSelected}
+          onStartMatch={handleStartMatch}
+        />
+      ) : (
+        <>
+          <PlayerPane
+            seat="opponent"
+            rotated
+            roundTime={timer.formattedTime}
+            turnTime={timer.formattedTurnTime}
+            isLowTime={timer.isLowTime}
+            isExpired={timer.isExpired}
+            onOpenSetup={openSetupTab}
+          />
 
-      <CenterControlsBar
-        formattedTime={timer.formattedTime}
-        isTimerRunning={timer.isRunning}
-        isLowTime={timer.isLowTime}
-        isExpired={timer.isExpired}
-        historyCount={lifeHistory.length}
-        onToggleTimer={timer.toggle}
-        onOpenHistory={() => setHistoryOpen(true)}
-        onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
-        onOpenSetup={() => openSetupTab('match')}
-        onAnnotateMatch={handleAnnotateMatch}
-      />
+          <CenterControlsBar
+            formattedTime={timer.formattedTime}
+            isTimerRunning={timer.isRunning}
+            isLowTime={timer.isLowTime}
+            isExpired={timer.isExpired}
+            historyCount={lifeHistory.length}
+            onToggleTimer={timer.toggle}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
+            onOpenSetup={() => openSetupTab('match')}
+            onAnnotateMatch={handleAnnotateMatch}
+          />
 
-      <PlayerPane
-        seat="player"
-        roundTime={timer.formattedTime}
-        turnTime={timer.formattedTurnTime}
-        isLowTime={timer.isLowTime}
-        isExpired={timer.isExpired}
-        onOpenSetup={openSetupTab}
-      />
+          <PlayerPane
+            seat="player"
+            roundTime={timer.formattedTime}
+            turnTime={timer.formattedTurnTime}
+            isLowTime={timer.isLowTime}
+            isExpired={timer.isExpired}
+            onOpenSetup={openSetupTab}
+          />
+        </>
+      )}
 
       <MatchSetupSheet
         isOpen={setupOpen}
@@ -114,6 +151,19 @@ export function FabLifeCounter() {
         isOpen={historyOpen}
         onClose={() => setHistoryOpen(false)}
         onSaveToJournal={handleAnnotateMatch}
+      />
+
+      <VictoryOverlay
+        isOpen={matchStatus === 'finished' && winnerSeat !== null}
+        winnerSeat={winnerSeat}
+        opponentName={opponentName}
+        playerState={players.player}
+        opponentState={players.opponent}
+        turnNumber={turnNumber}
+        remainingRoundTime={timer.formattedTime}
+        onAnnotateMatch={handleAnnotateMatch}
+        onNewMatch={handleNewMatch}
+        onDismiss={dismissVictory}
       />
 
       {firstPlayerOpen && (

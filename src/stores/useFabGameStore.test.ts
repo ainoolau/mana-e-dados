@@ -2,10 +2,19 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useFabGameStore } from './useFabGameStore';
 
 describe('useFabGameStore', () => {
+  it('starts in setup status with turnStartedAt null before combat begins', () => {
+    const initial = useFabGameStore.getInitialState();
+    expect(initial.matchStatus).toBe('setup');
+    expect(initial.turnStartedAt).toBeNull();
+    expect(initial.winnerSeat).toBeNull();
+  });
+
   beforeEach(() => {
     useFabGameStore.setState({
       format: 'cc',
       customStartingLife: 40,
+      matchStatus: 'playing',
+      winnerSeat: null,
       opponentName: '',
       lifeHistory: [],
       turnNumber: 1,
@@ -196,5 +205,61 @@ describe('useFabGameStore', () => {
     expect(useFabGameStore.getState().showPitchTracker).toBe(false);
     useFabGameStore.getState().setShowPitchTracker(true);
     expect(useFabGameStore.getState().showPitchTracker).toBe(true);
+  });
+
+  it('starts combat from setup preserving heroes and opponent while activating clock', () => {
+    const store = useFabGameStore.getState();
+    store.returnToSetup();
+    store.setOpponentName('Camila');
+    store.setPlayerHero('player', { name: 'Aurora', health: 20, applyHealth: true });
+    store.adjustLife('player', -5);
+    store.setStartingSeat('opponent');
+
+    let setupState = useFabGameStore.getState();
+    expect(setupState.matchStatus).toBe('setup');
+    expect(setupState.turnStartedAt).toBeNull();
+    expect(setupState.activeSeat).toBe('opponent');
+
+    store.startMatch();
+    const playingState = useFabGameStore.getState();
+    expect(playingState.matchStatus).toBe('playing');
+    expect(playingState.winnerSeat).toBeNull();
+    expect(playingState.turnStartedAt).not.toBeNull();
+    expect(playingState.turnNumber).toBe(1);
+    expect(playingState.activeSeat).toBe('opponent');
+    expect(playingState.opponentName).toBe('Camila');
+    expect(playingState.players.player.heroName).toBe('Aurora');
+    expect(playingState.players.player.life).toBe(20);
+    expect(playingState.lifeHistory).toHaveLength(0);
+    expect(playingState.turnLogs).toHaveLength(0);
+  });
+
+  it('detects victory automatically when a player reaches 0 life and allows dismissing or returning to setup', () => {
+    const store = useFabGameStore.getState();
+    store.setOpponentName('Lucas');
+    store.setPlayerHero('player', { name: 'Aurora', health: 20, applyHealth: true });
+    store.adjustLife('opponent', -40);
+
+    let state = useFabGameStore.getState();
+    expect(state.players.opponent.life).toBe(0);
+    expect(state.matchStatus).toBe('finished');
+    expect(state.winnerSeat).toBe('player');
+    expect(state.turnStartedAt).toBeNull();
+
+    store.dismissVictory();
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('playing');
+    expect(state.winnerSeat).toBeNull();
+    expect(state.turnStartedAt).not.toBeNull();
+
+    store.returnToSetup();
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('setup');
+    expect(state.winnerSeat).toBeNull();
+    expect(state.turnStartedAt).toBeNull();
+    expect(state.players.opponent.life).toBe(40);
+    expect(state.players.player.life).toBe(20);
+    expect(state.opponentName).toBe('Lucas');
+    expect(state.players.player.heroName).toBe('Aurora');
   });
 });

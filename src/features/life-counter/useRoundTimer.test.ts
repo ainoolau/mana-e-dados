@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeTurnElapsedSeconds,
   formatTimerSeconds,
   getDefaultRoundSeconds,
   getElapsedTurnSeconds,
@@ -19,10 +20,17 @@ describe('round timer helpers', () => {
     expect(formatTimerSeconds(-5)).toBe('00:00');
   });
 
-  it('computes elapsed turn seconds with safe clamping', () => {
+  it('computes elapsed turn seconds with safe clamping and null support', () => {
     expect(getElapsedTurnSeconds(1_000_000, 1_042_900)).toBe(42);
     expect(getElapsedTurnSeconds(1_050_000, 1_040_000)).toBe(0);
     expect(getElapsedTurnSeconds(0, 1_040_000)).toBe(0);
+    expect(getElapsedTurnSeconds(null, 1_040_000)).toBe(0);
     expect(getElapsedTurnSeconds(Number.NaN, 1_040_000)).toBe(0);
+  });
+
+  it('keeps turn elapsed seconds at 0 when match is not active', () => {
+    expect(computeTurnElapsedSeconds(1_000_000, false, 1_042_900)).toBe(0);
+    expect(computeTurnElapsedSeconds(null, true, 1_042_900)).toBe(0);
+    expect(computeTurnElapsedSeconds(1_000_000, true, 1_042_900)).toBe(42);
   });
 });
