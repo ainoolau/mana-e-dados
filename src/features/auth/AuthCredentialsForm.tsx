@@ -2,8 +2,11 @@ import { Cloud } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 
+const isGoogleAuthEnabled =
+  (import.meta.env.VITE_ENABLE_GOOGLE_AUTH as string | undefined)?.trim().toLowerCase() === 'true';
+
 /**
- * Email/password and Google OAuth sign-in/sign-up form backed by Supabase Auth.
+ * Email/password (and optional Google OAuth when enabled) form backed by Supabase Auth.
  */
 export function AuthCredentialsForm() {
   const displayName = useAuthStore((state) => state.displayName);
@@ -85,13 +88,15 @@ export function AuthCredentialsForm() {
         </span>
       </button>
 
-      <button
-        type="button"
-        onClick={() => void signInWithGoogle()}
-        className="flex min-h-11 w-full items-center justify-center rounded-xl border border-cashmere/15 bg-elevated text-xs font-semibold text-cashmere hover:border-gold/40 touch-manipulation"
-      >
-        Continuar com Google
-      </button>
+      {isGoogleAuthEnabled && (
+        <button
+          type="button"
+          onClick={() => void signInWithGoogle()}
+          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-cashmere/15 bg-elevated text-xs font-semibold text-cashmere hover:border-gold/40 touch-manipulation"
+        >
+          Continuar com Google
+        </button>
+      )}
     </form>
   );
 }
