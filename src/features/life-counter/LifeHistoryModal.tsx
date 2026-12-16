@@ -1,5 +1,6 @@
 import { Feather, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { triggerHaptic } from '../../utils/haptics';
 import { LifeHistoryList } from './LifeHistoryList';
@@ -24,6 +25,7 @@ export function LifeHistoryModal({
   const opponentName = useFabGameStore((state) => state.opponentName);
   const lifeHistory = useFabGameStore((state) => state.lifeHistory);
   const turnLogs = useFabGameStore((state) => state.turnLogs);
+  const brand = useBrandIdentity();
   const turnNumber = useFabGameStore((state) => state.turnNumber);
   const activeSeat = useFabGameStore((state) => state.activeSeat);
   const clearLifeHistory = useFabGameStore((state) => state.clearLifeHistory);
@@ -78,12 +80,14 @@ export function LifeHistoryModal({
                 {players.player.heroImageUrl && (
                   <img
                     src={players.player.heroImageUrl}
-                    alt={players.player.heroName ?? 'Illy'}
+                    alt={players.player.heroName ?? brand.playerSeatName}
                     className="h-10 w-10 rounded-xl border border-gold/35 object-cover object-top"
                   />
                 )}
                 <div className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-gold">Illy</span>
+                  <span className="block truncate text-xs font-semibold text-gold">
+                    {brand.playerSeatName}
+                  </span>
                   <span className="block truncate text-xs text-muted">
                     {players.player.heroName ?? 'Herói'}
                   </span>

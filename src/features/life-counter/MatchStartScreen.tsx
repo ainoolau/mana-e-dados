@@ -1,4 +1,6 @@
 import { Dices, Palette, Swords, UserRound } from 'lucide-react';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { useJournalStore } from '../../stores/useJournalStore';
 import type { FabFormat } from '../../types/fab';
@@ -32,6 +34,8 @@ export function MatchStartScreen({
   const setOpponentName = useFabGameStore((state) => state.setOpponentName);
   const setStartingSeat = useFabGameStore((state) => state.setStartingSeat);
   const opponents = useJournalStore((state) => state.opponents);
+  const setAuthModalOpen = useAuthStore((state) => state.setAuthModalOpen);
+  const brand = useBrandIdentity();
   const opponentLabel = opponentName.trim() || 'Oponente';
 
   return (
@@ -44,18 +48,31 @@ export function MatchStartScreen({
             </p>
             <h1 className="font-serif text-2xl font-bold text-cashmere">Preparar Mesa</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(15);
-              onOpenThemes();
-            }}
-            aria-label="Escolher paleta de cores"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-cashmere/15 bg-slate/85 px-3.5 text-xs font-semibold text-cashmere shadow-tactile transition-colors hover:border-gold/45 hover:text-gold active:scale-95 touch-manipulation"
-          >
-            <Palette className="h-4 w-4 text-rose" aria-hidden="true" />
-            <span>Cores</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(15);
+                setAuthModalOpen(true);
+              }}
+              aria-label="Abrir conta e perfil"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-cashmere/15 bg-slate/85 text-cashmere shadow-tactile transition-colors hover:border-gold/45 hover:text-gold active:scale-95 touch-manipulation"
+            >
+              <UserRound className="h-4 w-4 text-gold" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(15);
+                onOpenThemes();
+              }}
+              aria-label="Escolher paleta de cores"
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-cashmere/15 bg-slate/85 px-3.5 text-xs font-semibold text-cashmere shadow-tactile transition-colors hover:border-gold/45 hover:text-gold active:scale-95 touch-manipulation"
+            >
+              <Palette className="h-4 w-4 text-rose" aria-hidden="true" />
+              <span>Cores</span>
+            </button>
+          </div>
         </header>
 
         <LobbyModeSelector
@@ -117,7 +134,7 @@ export function MatchStartScreen({
           <div className="grid grid-cols-3 gap-2">
             {(
               [
-                { seat: 'player', label: 'Illy' },
+                { seat: 'player', label: brand.playerSeatName },
                 { seat: 'opponent', label: opponentLabel },
               ] as const
             ).map(({ seat, label }) => (

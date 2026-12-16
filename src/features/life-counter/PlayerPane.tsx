@@ -2,6 +2,7 @@ import { ArrowRightLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { getOvertimeBadgeLabel } from '../../domain/turnRules';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
@@ -53,8 +54,10 @@ export function PlayerPane({
   const { pendingDelta, pulseSide, startPress, endPress, cancelPress } =
     useLifeTouchZones((delta) => adjustLife(seat, delta));
 
+  const brand = useBrandIdentity();
   const isActiveTurn = activeSeat === seat;
-  const seatTitle = seat === 'player' ? 'Illy' : opponentName.trim() || 'Oponente';
+  const seatTitle =
+    seat === 'player' ? brand.playerSeatName : opponentName.trim() || 'Oponente';
   const heroSubtitle = player.heroName?.trim() || 'Escolher herói';
   const deltaText = formatLifeDelta(pendingDelta);
   const overtimeLabel = getOvertimeBadgeLabel(endOfRound, overtimeTurnsRemaining);

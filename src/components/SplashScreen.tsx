@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useId } from 'react';
+import { useBrandIdentity } from '../hooks/useBrandIdentity';
 
 interface SplashScreenProps {
   visible: boolean;
@@ -7,11 +8,7 @@ interface SplashScreenProps {
 }
 
 const SPLASH_DURATION_MS = 1750;
-
-const wingPivot = {
-  transformOrigin: '60px 57px',
-  transformBox: 'view-box' as const,
-};
+const wingPivot = { transformOrigin: '60px 57px', transformBox: 'view-box' as const };
 
 /**
  * Color-synchronized boutique PWA splash screen featuring a landing, wing-flapping toucan crest.
@@ -20,6 +17,7 @@ export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
   const uid = useId();
   const bgId = `splash-bg-${uid}`;
   const foilId = `splash-foil-${uid}`;
+  const brand = useBrandIdentity();
 
   useEffect(() => {
     if (!visible) return;
@@ -32,7 +30,7 @@ export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
       {visible && (
         <motion.div
           role="status"
-          aria-label="Carregando Grimório da Illy"
+          aria-label={`Carregando ${brand.appTitle}`}
           onClick={onFinish}
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.03 }}
@@ -178,7 +176,7 @@ export function SplashScreen({ visible, onFinish }: SplashScreenProps) {
             className="relative z-10 mt-6 flex flex-col items-center text-center"
           >
             <h1 className="font-serif text-3xl font-bold tracking-wide text-cashmere">
-              Grimório da Illy
+              {brand.appTitle}
             </h1>
             <motion.div
               aria-hidden="true"

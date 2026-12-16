@@ -222,16 +222,16 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 11 - Login, Cloud Sync, Seguranca RLS (Supabase) e Modo VIP vs Grimorio FaB
+## [x] DONE - TASK 11 - Login, Cloud Sync, Seguranca RLS (Supabase) e Modo VIP vs Grimorio FaB
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #10 (https://github.com/ainoolau/mana-e-dados/issues/10)
 - **Tier:** Orquestrador (Modelo Frontier)
 - **Criterios de Aceitacao:**
-  - [ ] Schema SQL em `supabase/schema.sql` define tabelas (`profiles`, `decks`, `collection_items`, `opponents`, `matchup_entries`) com Row Level Security (`auth.uid() = user_id`) habilitado em todas.
-  - [ ] Login opcional (Google / Email) preserva 100% do modo convidado offline e sincroniza dados em nuvem por usuario autenticado.
-  - [ ] Modo Publico exibe **Grimorio FaB** (sem dedicatoria/easter egg e usando nome do usuario na mesa); Modo VIP ativa **Grimorio da Illy**, dedicatoria e brasao interativo da Tucana exclusivamente para a conta/chave VIP dela.
-  - [ ] Zero segredos expostos no repositorio, zero `any`, componentes `< 200` linhas e validacao limpa.
+  - [x] Schema SQL em `supabase/schema.sql` define tabelas (`profiles`, `decks`, `collection_items`, `opponents`, `matchup_entries`) com Row Level Security (`auth.uid() = user_id`) habilitado em todas.
+  - [x] Login opcional (Google / Email) preserva 100% do modo convidado offline e sincroniza dados em nuvem por usuario autenticado.
+  - [x] Modo Publico exibe **Grimorio FaB** (sem dedicatoria/easter egg e usando nome do usuario na mesa); Modo VIP ativa **Grimorio da Illy**, dedicatoria e brasao interativo da Tucana exclusivamente para a conta/chave VIP dela.
+  - [x] Zero segredos expostos no repositorio, zero `any`, componentes `< 200` linhas e validacao limpa.
 
 ---
 

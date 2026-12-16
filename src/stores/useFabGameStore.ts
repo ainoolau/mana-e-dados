@@ -62,6 +62,7 @@ export interface FabGameState {
   concedeMatch: (concedingSeat: PlayerSeat) => void;
   declareDraw: (reason?: 'time-draw' | 'agreed-draw') => void;
   rematch: () => void;
+  resetClocksAndTurns: () => void;
   adjustLife: (seat: PlayerSeat, delta: number) => void;
   setPlayerStartingLife: (seat: PlayerSeat, startingLife: number) => void;
   setPlayerHeroName: (seat: PlayerSeat, heroName: string) => void;
@@ -308,6 +309,17 @@ export const useFabGameStore = create<FabGameState>()(
           turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
+        })),
+
+      resetClocksAndTurns: () =>
+        set((state) => ({
+          turnNumber: 1,
+          turnAccumulatedMs: 0,
+          turnStartedAt: state.matchStatus === 'playing' ? Date.now() : null,
+          isTurnTimerPaused: false,
+          endOfRound: false,
+          overtimeTurnsRemaining: 1,
+          turnLogs: [],
         })),
 
       adjustLife: (seat, delta) =>

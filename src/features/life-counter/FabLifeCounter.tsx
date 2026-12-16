@@ -3,6 +3,7 @@ import {
   buildMatchJournalNotes,
   resolveMatchOutcome,
 } from '../../domain/turnRules';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
@@ -26,6 +27,7 @@ export function FabLifeCounter() {
 
   const game = useFabGameStore();
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
+  const brand = useBrandIdentity();
 
   const timer = useRoundTimer(
     game.format,
@@ -78,7 +80,6 @@ export function FabLifeCounter() {
     if (willPause) game.pauseTurnTimer();
     else game.resumeTurnTimer();
   };
-
   const handleAnnotateMatch = () => {
     const playerLife = game.players.player.life;
     const opponentLife = game.players.opponent.life;
@@ -89,11 +90,11 @@ export function FabLifeCounter() {
       playerLife,
       opponentLife,
       opponentName: game.opponentName,
+      playerName: brand.playerSeatName,
       turnLogs: game.turnLogs,
       turnNumber: game.turnNumber,
       activeSeat: game.activeSeat,
     });
-
     setHistoryOpen(false);
     requestJournalDraft({
       opponentName: game.opponentName.trim() || undefined,
@@ -154,7 +155,13 @@ export function FabLifeCounter() {
         isOpen={setupOpen}
         initialTab={setupInitialTab}
         onClose={() => setSetupOpen(false)}
-        onResetTimer={(nextFormat) => timer.reset(nextFormat)}
+        onResetTimer={(nextFormat) => {
+          timer.reset(nextFormat);
+          game.resetClocksAndTurns();
+          if (game.matchStatus === 'playing') {
+            timer.start();
+          }
+        }}
         onRematch={handleRematch}
       />
 

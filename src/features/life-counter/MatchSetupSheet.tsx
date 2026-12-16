@@ -2,7 +2,9 @@ import { Palette, Sparkles, Swords, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ManoiCrest } from '../../components/ManoiCrest';
-import { THEME_OPTIONS, useAppStore } from '../../stores/useAppStore';
+import { ThemePalettePicker } from '../../components/ThemePalettePicker';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
+import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { FabFormat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
@@ -32,9 +34,8 @@ export function MatchSetupSheet({
   const format = useFabGameStore((state) => state.format);
   const resetMatch = useFabGameStore((state) => state.resetMatch);
   const returnToSetup = useFabGameStore((state) => state.returnToSetup);
-  const theme = useAppStore((state) => state.theme);
-  const setTheme = useAppStore((state) => state.setTheme);
   const setAboutOpen = useAppStore((state) => state.setAboutOpen);
+  const brand = useBrandIdentity();
   const [tab, setTab] = useState<SetupSheetTab>(initialTab);
 
   useEffect(() => {
@@ -76,7 +77,7 @@ export function MatchSetupSheet({
                 id="match-setup-title"
                 className="font-serif text-xl font-bold text-cashmere"
               >
-                Mesa da Illy
+                {brand.isVip ? 'Mesa da Illy' : 'Configurar Mesa'}
               </h2>
               <button
                 type="button"
@@ -138,41 +139,7 @@ export function MatchSetupSheet({
 
               {tab === 'themes' && (
                 <div className="space-y-2.5">
-                  {THEME_OPTIONS.map((option) => {
-                    const isActive = theme === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic(15);
-                          setTheme(option.id);
-                        }}
-                        aria-pressed={isActive}
-                        className={`flex min-h-14 w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all active:scale-98 touch-manipulation ${
-                          isActive
-                            ? 'border-gold bg-elevated shadow-tactile'
-                            : 'border-cashmere/10 bg-obsidian/55 hover:border-cashmere/25'
-                        }`}
-                      >
-                        <div>
-                          <span className="block font-display text-sm font-semibold text-cashmere">
-                            {option.name}
-                          </span>
-                          <span className="block text-xs text-muted">{option.subtitle}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5" aria-hidden="true">
-                          {option.swatches.map((hex) => (
-                            <span
-                              key={hex}
-                              style={{ backgroundColor: hex }}
-                              className="h-5 w-5 rounded-full border border-cashmere/25"
-                            />
-                          ))}
-                        </div>
-                      </button>
-                    );
-                  })}
+                  <ThemePalettePicker />
 
                   <button
                     type="button"
@@ -184,7 +151,11 @@ export function MatchSetupSheet({
                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-obsidian/70 text-xs font-semibold text-gold transition-colors hover:bg-elevated active:scale-98 touch-manipulation"
                   >
                     <ManoiCrest className="h-6 w-6 rounded-md" />
-                    <span>Abrir Grimório da Illy e Dedicatória</span>
+                    <span>
+                      {brand.showDedication
+                        ? 'Abrir Grimório da Illy e Dedicatória'
+                        : `Sobre o ${brand.appTitle} e Conta`}
+                    </span>
                   </button>
                 </div>
               )}

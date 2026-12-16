@@ -18,10 +18,10 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Grimório da Illy',
-        short_name: 'Grimório da Illy',
+        name: 'Grimório FaB',
+        short_name: 'Grimório FaB',
         description:
-          'Contador de vida 1v1, cartas, decks e diário de matchups de Flesh and Blood feito para a Illy.',
+          'Contador de vida 1v1, turnos, cartas, decks, coleção e diário de matchups para Flesh and Blood TCG.',
         lang: 'pt-BR',
         theme_color: '#151426',
         background_color: '#151426',

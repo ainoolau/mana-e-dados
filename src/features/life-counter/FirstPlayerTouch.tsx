@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { resolveStartingSeat } from '../../domain/turnRules';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { useMultiTouchDraw } from './useMultiTouchDraw';
@@ -46,13 +47,14 @@ export function FirstPlayerTouch({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  const brand = useBrandIdentity();
   const winnerSeat: PlayerSeat | null = result
     ? result.winner.y < window.innerHeight / 2
       ? 'opponent'
       : 'player'
     : null;
   const winnerLabel =
-    winnerSeat === 'player' ? 'Illy' : opponentName?.trim() || 'Oponente';
+    winnerSeat === 'player' ? brand.playerSeatName : opponentName?.trim() || 'Oponente';
 
   const handleChooseOrder = (choice: 'first' | 'second') => {
     if (!winnerSeat) {

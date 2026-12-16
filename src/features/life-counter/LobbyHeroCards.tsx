@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { PlayerTableState } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 
@@ -18,8 +19,9 @@ export function LobbyHeroCards({
   opponentState,
   onOpenHeroes,
 }: LobbyHeroCardsProps) {
+  const brand = useBrandIdentity();
   const entries = [
-    { seat: 'player', label: 'Illy', state: playerState },
+    { seat: 'player', label: brand.playerSeatName, state: playerState },
     { seat: 'opponent', label: opponentLabel, state: opponentState },
   ] as const;
 

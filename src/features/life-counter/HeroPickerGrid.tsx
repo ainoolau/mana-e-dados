@@ -1,6 +1,7 @@
 import { Search, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CURATED_HEROES, mapFabCardToHero, type CuratedHero } from '../../domain/fabHeroes';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { fetchAllHeroes } from '../../services/goAgainApi';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { PlayerSeat } from '../../types/fab';
@@ -18,6 +19,7 @@ type FormatFilter = 'all' | 'CC' | 'Blitz';
 export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
   const players = useFabGameStore((state) => state.players);
   const setPlayerHero = useFabGameStore((state) => state.setPlayerHero);
+  const brand = useBrandIdentity();
 
   const [targetSeat, setTargetSeat] = useState<PlayerSeat>('player');
   const [query, setQuery] = useState('');
@@ -84,7 +86,7 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
               : 'border-cashmere/10 bg-obsidian/50 text-muted'
           }`}
         >
-          Illy ({players.player.heroName ?? 'Nenhum'})
+          {brand.playerSeatName} ({players.player.heroName ?? 'Nenhum'})
         </button>
 
         <button

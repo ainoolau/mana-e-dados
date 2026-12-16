@@ -1,8 +1,11 @@
-import { Download, Heart, Palette, Wifi, WifiOff, X } from 'lucide-react';
+import { Download, Heart, Palette, UserRound, Wifi, WifiOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { ManoiCrest } from '../../components/ManoiCrest';
+import { ThemePalettePicker } from '../../components/ThemePalettePicker';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
-import { THEME_OPTIONS, useAppStore } from '../../stores/useAppStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { triggerHaptic } from '../../utils/haptics';
 import { TucanaEasterEgg } from './TucanaEasterEgg';
 
@@ -12,21 +15,19 @@ interface AboutModalProps {
 }
 
 /**
- * Boutique "Grimório da Illy" dedication modal with theme-reactive crest,
- * selectable color palettes, and one-tap app install action.
+ * Adaptive About & Palettes modal: neutral Grimório FaB for guests/friends,
+ * personalized dedication + Tucana crest exclusively in VIP mode.
  */
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
-  const theme = useAppStore((state) => state.theme);
-  const setTheme = useAppStore((state) => state.setTheme);
+  const setAuthModalOpen = useAuthStore((state) => state.setAuthModalOpen);
+  const brand = useBrandIdentity();
   const { canInstall, isInstalled, promptInstall } = usePwaInstall();
-
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
 
   useEffect(() => {
     if (!isOpen) return;
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -36,7 +37,6 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('online', handleOnline);
@@ -68,13 +68,13 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold tracking-widest text-rose uppercase">
-                  Edição Especial
+                  {brand.showDedication ? 'Edição Especial' : 'Flesh and Blood TCG'}
                 </p>
                 <h2
                   id="about-modal-title"
                   className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-cashmere"
                 >
-                  Grimório da Illy
+                  {brand.appTitle}
                 </h2>
               </div>
 
@@ -84,75 +84,63 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
                   triggerHaptic(15);
                   onClose();
                 }}
-                aria-label="Fechar Grimório da Illy"
+                aria-label={`Fechar ${brand.appTitle}`}
                 className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-cashmere/10 bg-elevated text-muted hover:text-cashmere active:scale-95 touch-manipulation"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-4">
-              <TucanaEasterEgg />
-            </div>
+            {brand.showDedication ? (
+              <>
+                <div className="mt-4">
+                  <TucanaEasterEgg />
+                </div>
 
-            <section className="mt-4 rounded-2xl border border-gold/25 bg-obsidian/65 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-gold uppercase">
-                <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Para a minha Manoi</span>
+                <section className="mt-4 rounded-2xl border border-gold/25 bg-obsidian/65 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-gold uppercase">
+                    <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Para a minha Manoi</span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-cashmere/95">
+                    Feito todinho pra você brilhar nas mesas de Flesh and Blood, montar seu deck
+                    de Aurora, anotar cada matchup e mostrar pro pessoal um contador que tem a sua
+                    cara. Te amo infinito, minha Tucana.
+                  </p>
+                </section>
+              </>
+            ) : (
+              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-cashmere/10 bg-obsidian/65 p-4">
+                <ManoiCrest className="h-14 w-14 shrink-0 rounded-2xl shadow-tactile" />
+                <p className="text-xs leading-relaxed text-muted">
+                  Contador de vida 1v1, controle de turnos, busca de cartas, deckbuilder com
+                  coleção, diário de matchups e dados d20 prontos para jogar offline.
+                </p>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-cashmere/95">
-                Feito todinho pra você brilhar nas mesas de Flesh and Blood, montar seu deck de
-                Aurora, anotar cada matchup e mostrar pro pessoal um contador que tem a sua cara.
-                Te amo infinito, minha Tucana.
-              </p>
-            </section>
+            )}
 
             <section className="mt-4">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
                 <Palette className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                 <span>Paletas do Grimório</span>
               </div>
-
-              <div className="mt-2 space-y-2">
-                {THEME_OPTIONS.map((option) => {
-                  const isActive = theme === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic(15);
-                        setTheme(option.id);
-                      }}
-                      aria-pressed={isActive}
-                      className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-3.5 py-2 text-left transition-all active:scale-98 touch-manipulation ${
-                        isActive
-                          ? 'border-gold bg-elevated shadow-tactile'
-                          : 'border-cashmere/10 bg-obsidian/55 hover:border-cashmere/25'
-                      }`}
-                    >
-                      <div>
-                        <span className="block font-display text-sm font-semibold text-cashmere">
-                          {option.name}
-                        </span>
-                        <span className="block text-xs text-muted">{option.subtitle}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5" aria-hidden="true">
-                        {option.swatches.map((hex) => (
-                          <span
-                            key={hex}
-                            style={{ backgroundColor: hex }}
-                            className="h-4.5 w-4.5 rounded-full border border-cashmere/25"
-                          />
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <ThemePalettePicker />
             </section>
 
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-cashmere/10 bg-elevated/80 px-3 py-2.5 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(15);
+                onClose();
+                setAuthModalOpen(true);
+              }}
+              className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-cashmere/15 bg-elevated px-4 text-xs font-semibold text-cashmere hover:border-gold/40 touch-manipulation"
+            >
+              <UserRound className="h-4 w-4 text-gold" aria-hidden="true" />
+              <span>Conta, Nome na Mesa e Sincronização</span>
+            </button>
+
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-cashmere/10 bg-elevated/80 px-3 py-2.5 text-xs">
               <div className="flex items-center gap-2">
                 {isOnline ? (
                   <Wifi className="h-4 w-4 shrink-0 text-heal-teal" aria-hidden="true" />

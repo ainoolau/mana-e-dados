@@ -1,6 +1,7 @@
 import { BookPlus, Handshake, RefreshCw, RotateCcw, Sparkles, Swords, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { getMatchFinishReasonLabel } from '../../domain/turnRules';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { MatchFinishReason, PlayerSeat, PlayerTableState } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 
@@ -55,6 +56,7 @@ export function VictoryOverlay({
   onNewMatch,
   onDismiss,
 }: VictoryOverlayProps) {
+  const brand = useBrandIdentity();
   const opponentLabel = opponentName.trim() || 'Oponente';
   const isDraw = winnerSeat === null;
   const winnerState = winnerSeat === 'opponent' ? opponentState : playerState;
@@ -62,7 +64,9 @@ export function VictoryOverlay({
     ? 'Empate!'
     : winnerSeat === 'opponent'
       ? `Vitória de ${opponentLabel}!`
-      : 'Vitória da Illy!';
+      : brand.playerSeatName === 'Você'
+        ? 'Você venceu!'
+        : `Vitória de ${brand.playerSeatName}!`;
   const reasonSubtitle =
     getMatchFinishReasonLabel(finishReason) ?? (isDraw ? 'Empate acordado' : 'Vida zerada');
   const stats = [
@@ -93,7 +97,7 @@ export function VictoryOverlay({
             <div className={`relative mx-auto flex w-fit items-center justify-center ${isDraw ? 'gap-2' : ''}`}>
               {isDraw ? (
                 <>
-                  <HeroPortrait hero={playerState} fallbackAlt="Illy" sizeClass="h-20 w-20" FallbackIcon={Swords} />
+                  <HeroPortrait hero={playerState} fallbackAlt={brand.playerSeatName} sizeClass="h-20 w-20" FallbackIcon={Swords} />
                   <HeroPortrait hero={opponentState} fallbackAlt={opponentLabel} sizeClass="h-20 w-20" FallbackIcon={Swords} />
                 </>
               ) : (
@@ -126,7 +130,7 @@ export function VictoryOverlay({
               ))}
             </div>
             <p className="mt-1.5 text-[11px] text-muted">
-              Illy {playerState.life} × {opponentState.life} {opponentLabel}
+              {brand.playerSeatName} {playerState.life} × {opponentState.life} {opponentLabel}
             </p>
 
             <div className="mt-4 space-y-2">

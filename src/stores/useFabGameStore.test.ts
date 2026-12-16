@@ -370,4 +370,21 @@ describe('useFabGameStore', () => {
     expect(state.winnerSeat).toBeNull();
     expect(state.finishReason).toBe('agreed-draw');
   });
+
+  it('resets turn counter, turn logs, and overtime when clocks are reset', () => {
+    const store = useFabGameStore.getState();
+    store.triggerEndOfRound();
+    store.passTurn(1_020_000);
+    expect(useFabGameStore.getState().turnNumber).toBe(2);
+    expect(useFabGameStore.getState().endOfRound).toBe(true);
+
+    store.resetClocksAndTurns();
+    const resetState = useFabGameStore.getState();
+    expect(resetState.turnNumber).toBe(1);
+    expect(resetState.turnLogs).toHaveLength(0);
+    expect(resetState.endOfRound).toBe(false);
+    expect(resetState.overtimeTurnsRemaining).toBe(1);
+    expect(resetState.turnAccumulatedMs).toBe(0);
+    expect(resetState.isTurnTimerPaused).toBe(false);
+  });
 });

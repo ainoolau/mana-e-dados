@@ -1,5 +1,6 @@
 import { Clock } from 'lucide-react';
 import { formatTurnDuration } from '../../domain/turnRules';
+import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { PlayerSeat, TurnLogEntry } from '../../types/fab';
 
 interface TurnLogsStripProps {
@@ -18,9 +19,10 @@ export function TurnLogsStrip({
   activeSeat,
   opponentName,
 }: TurnLogsStripProps) {
+  const brand = useBrandIdentity();
   const opponentLabel = opponentName.trim() || 'Oponente';
   const getSeatLabel = (seat: PlayerSeat) =>
-    seat === 'player' ? 'Illy' : opponentLabel;
+    seat === 'player' ? brand.playerSeatName : opponentLabel;
 
   return (
     <div className="mt-3 rounded-2xl border border-cashmere/10 bg-obsidian/55 px-3 py-2">

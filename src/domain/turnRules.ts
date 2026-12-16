@@ -175,6 +175,7 @@ export function buildMatchJournalNotes(params: {
   playerLife: number;
   opponentLife: number;
   opponentName: string;
+  playerName?: string;
   turnLogs: TurnLogEntry[];
   turnNumber: number;
   activeSeat: PlayerSeat;
@@ -185,13 +186,14 @@ export function buildMatchJournalNotes(params: {
         ? 'Vitória por rendição do oponente'
         : 'Derrota por rendição'
       : getMatchFinishReasonLabel(params.finishReason);
+  const playerLabel = params.playerName?.trim() || 'Illy';
   const opponentLabel = params.opponentName.trim() || 'Oponente';
   const turnSummary = buildTurnHistorySummary(
     params.turnLogs,
     params.turnNumber,
     params.activeSeat,
-    { player: 'Illy', opponent: opponentLabel },
+    { player: playerLabel, opponent: opponentLabel },
   );
   const reasonPrefix = reasonLabel ? `Resultado: ${reasonLabel}. ` : '';
-  return `${reasonPrefix}Placar na mesa: Illy ${params.playerLife} x ${params.opponentLife} ${opponentLabel}. ${turnSummary}`;
+  return `${reasonPrefix}Placar na mesa: ${playerLabel} ${params.playerLife} x ${params.opponentLife} ${opponentLabel}. ${turnSummary}`;
 }
