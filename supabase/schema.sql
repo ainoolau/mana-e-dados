@@ -1,5 +1,5 @@
 -- Grimorio FaB / Grimorio da Illy - Supabase Schema with Row Level Security (RLS)
--- Execute este script uma unica vez no SQL Editor do seu projeto Supabase.
+-- Script 100% idempotente: pode ser executado mais de uma vez com seguranca no SQL Editor do Supabase.
 
 -- 1. Perfis de usuario (com protecao contra auto-promocao de is_vip)
 create table if not exists public.profiles (
@@ -12,14 +12,17 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own"
   on public.profiles for insert
   with check (auth.uid() = id and is_vip = false);
 
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"
   on public.profiles for update
   using (auth.uid() = id)
@@ -65,6 +68,7 @@ create table if not exists public.decks (
 create index if not exists idx_decks_user_updated on public.decks (user_id, updated_at desc);
 alter table public.decks enable row level security;
 
+drop policy if exists "decks_own_all" on public.decks;
 create policy "decks_own_all"
   on public.decks for all
   using (auth.uid() = user_id)
@@ -82,6 +86,7 @@ create table if not exists public.collection_items (
 
 alter table public.collection_items enable row level security;
 
+drop policy if exists "collection_own_all" on public.collection_items;
 create policy "collection_own_all"
   on public.collection_items for all
   using (auth.uid() = user_id)
@@ -102,6 +107,7 @@ create table if not exists public.opponents (
 
 alter table public.opponents enable row level security;
 
+drop policy if exists "opponents_own_all" on public.opponents;
 create policy "opponents_own_all"
   on public.opponents for all
   using (auth.uid() = user_id)
@@ -124,6 +130,7 @@ create table if not exists public.matchup_entries (
 create index if not exists idx_matchups_user_date on public.matchup_entries (user_id, match_date desc);
 alter table public.matchup_entries enable row level security;
 
+drop policy if exists "matchups_own_all" on public.matchup_entries;
 create policy "matchups_own_all"
   on public.matchup_entries for all
   using (auth.uid() = user_id)
