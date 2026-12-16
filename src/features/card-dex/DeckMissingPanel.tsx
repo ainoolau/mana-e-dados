@@ -103,13 +103,13 @@ export function DeckMissingPanel({
           <span>Você já possui todas as cartas deste deck!</span>
         </div>
       ) : (
-        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-0.5">
+        <ul className="max-h-72 space-y-2 overflow-y-auto pr-1">
           {completion.missingItems.map((item) => {
             const pitchMeta = getPitchMeta(item.card.pitch);
             return (
               <li
                 key={item.key}
-                className="flex items-center justify-between gap-2 overflow-hidden rounded-lg border border-cashmere/10 bg-elevated pr-2"
+                className="flex min-h-12 items-center justify-between gap-2 overflow-hidden rounded-lg border border-cashmere/10 bg-elevated pr-2"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   <span

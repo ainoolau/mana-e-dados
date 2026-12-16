@@ -98,11 +98,18 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
                     <p className="truncate text-xs text-muted">{[...activeDeck.hero.classes, ...activeDeck.hero.types].join(' · ')}</p>
                     <button
                       type="button"
-                      disabled={heroOwned}
-                      onClick={() => activeDeck.hero && adjustOwnedQuantity(activeDeck.hero, 1)}
-                      className={`mt-1 inline-flex min-h-7 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums ${heroOwned ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal' : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow'}`}
+                      onClick={() =>
+                        activeDeck.hero &&
+                        adjustOwnedQuantity(activeDeck.hero, heroOwned ? -1 : 1)
+                      }
+                      aria-label={
+                        heroOwned
+                          ? `Desmarcar ${activeDeck.hero.name} da coleção`
+                          : `Marcar ${activeDeck.hero.name} na coleção`
+                      }
+                      className={`mt-1 inline-flex min-h-7 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums touch-manipulation ${heroOwned ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal hover:bg-heal-teal/25' : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow hover:bg-pitch-yellow/25'}`}
                     >
-                      {heroOwned ? 'Tenho 1/1' : 'Tenho 0/1'}
+                      {heroOwned ? 'Tenho 1/1 (toque p/ desmarcar)' : 'Tenho 0/1'}
                     </button>
                   </div>
                 </div>
@@ -128,7 +135,7 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
             disableIncrement={equipmentCount >= limits.maxEquipment}
             ownedByKey={ownedByKey}
             onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'equipment', cardId, delta)}
-            onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
+            onAdjustOwned={(card, delta) => adjustOwnedQuantity(card, delta)}
           />
 
           <DeckSectionList
@@ -140,7 +147,7 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
             ownedByKey={ownedByKey}
             moveLabel="Side"
             onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'mainDeck', cardId, delta)}
-            onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
+            onAdjustOwned={(card, delta) => adjustOwnedQuantity(card, delta)}
             onMoveCard={(cardId) => moveCardSection(activeDeck.id, 'mainDeck', 'sideboard', cardId)}
           />
 
@@ -152,7 +159,7 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
             ownedByKey={ownedByKey}
             moveLabel="Main"
             onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'sideboard', cardId, delta)}
-            onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
+            onAdjustOwned={(card, delta) => adjustOwnedQuantity(card, delta)}
             onMoveCard={(cardId) => moveCardSection(activeDeck.id, 'sideboard', 'mainDeck', cardId)}
           />
         </>

@@ -14,7 +14,7 @@ interface DeckSectionListProps {
   ownedByKey?: Record<string, number>;
   moveLabel?: string;
   onAdjust: (cardId: string, delta: number) => void;
-  onIncrementOwned?: (card: FabCard) => void;
+  onAdjustOwned?: (card: FabCard, delta: number) => void;
   onMoveCard?: (cardId: string) => void;
 }
 
@@ -31,7 +31,7 @@ export function DeckSectionList({
   ownedByKey,
   moveLabel,
   onAdjust,
-  onIncrementOwned,
+  onAdjustOwned,
   onMoveCard,
 }: DeckSectionListProps) {
   const handleStep = (cardId: string, delta: number) => {
@@ -80,29 +80,41 @@ export function DeckSectionList({
                     {(ownedByKey !== undefined || (moveLabel && onMoveCard)) && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {ownedByKey !== undefined && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              triggerHaptic(15);
-                              onIncrementOwned?.(card);
-                            }}
-                            disabled={!onIncrementOwned || hasAllCopies}
-                            title={
-                              hasAllCopies
-                                ? 'Cópias completas na coleção'
-                                : 'Marcar +1 cópia na minha coleção'
-                            }
-                            aria-label={`Tenho ${ownedCount} de ${quantity} cópias de ${card.name}. ${
-                              hasAllCopies ? 'Completo' : 'Toque para marcar +1'
-                            }`}
-                            className={`inline-flex min-h-8 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums transition-colors touch-manipulation ${
+                          <div
+                            className={`inline-flex min-h-8 items-center overflow-hidden rounded-md border text-[11px] font-semibold tabular-nums ${
                               hasAllCopies
                                 ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal'
-                                : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow hover:bg-pitch-yellow/25'
+                                : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow'
                             }`}
                           >
-                            Tenho {Math.min(ownedCount, quantity)}/{quantity}
-                          </button>
+                            <button
+                              type="button"
+                              disabled={!onAdjustOwned || ownedCount <= 0}
+                              onClick={() => {
+                                triggerHaptic(15);
+                                onAdjustOwned?.(card, -1);
+                              }}
+                              aria-label={`Remover 1 cópia de ${card.name} da minha coleção`}
+                              className="flex h-8 w-7 items-center justify-center transition-colors hover:bg-obsidian/25 disabled:opacity-35 touch-manipulation"
+                            >
+                              −
+                            </button>
+                            <span className="px-1.5">
+                              Tenho {Math.min(ownedCount, quantity)}/{quantity}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!onAdjustOwned}
+                              onClick={() => {
+                                triggerHaptic(15);
+                                onAdjustOwned?.(card, 1);
+                              }}
+                              aria-label={`Adicionar 1 cópia de ${card.name} à minha coleção`}
+                              className="flex h-8 w-7 items-center justify-center transition-colors hover:bg-obsidian/25 disabled:opacity-35 touch-manipulation"
+                            >
+                              +
+                            </button>
+                          </div>
                         )}
 
                         {moveLabel && onMoveCard && (
