@@ -272,3 +272,18 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - [ ] Endpoint `api/import-fabrary.ts` consulta a API oficial do Fabrary quando `FABRARY_API_KEY` estiver configurada e retorna a lista completa de cartas (Heroi, Equipamentos, Main Deck e Sideboard/Inventory), mantendo fallback seguro para `Export -> Text` quando ausente.
   - [ ] `ImportDeckModal` permite importar o deck inteiro em 1 clique colando apenas o link `https://fabrary.net/decks/<id>`.
   - [ ] Testes unitarios em `src/apiImportFabrary.test.ts` cobrem sucesso com chave, fallback sem chave e erros HTTP.
+
+---
+
+## [ ] TODO - TASK 15 - Preparacao Open Source para a Comunidade FaB (Backup JSON, White-Label, CI e Limpeza)
+
+- **Status:** TODO
+- **Tier:** Orquestrador / Comunidade
+- **Escopo:** Deixar o repositorio 100% pronto para ser tornado publico no GitHub para a comunidade de Flesh and Blood (com uso zero-config sem banco ou self-host com Supabase proprio).
+- **Criterios de Aceitacao:**
+  - [ ] Exportar / Importar Backup em arquivo `.json` (decks, colecao e diario) para uso 100% offline sem conta/banco.
+  - [ ] Decidir e aplicar politica do Modo VIP / dedicatoria no repo publico (mover para env vars/banco ou manter como historia do projeto).
+  - [ ] Remover `project_ref` especifico de arquivos versionados (`supabase/config.toml` e docs), mantendo placeholders claros.
+  - [ ] Centralizar nome do app, descricao e paletas padrao em `src/config/appConfig.ts` (facil personalizacao white-label).
+  - [ ] Adicionar workflow de CI (`.github/workflows/ci.yml`) rodando `npm run check` em todo PR, templates de Issue/PR e botao "Deploy with Vercel" no `README.md`.
+  - [ ] Avaliar suporte a idiomas PT-BR / EN para alcance internacional.
