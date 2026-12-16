@@ -248,14 +248,14 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 13 - Ativar Login via Google OAuth (Google Cloud + Supabase + Vercel)
+## [x] DONE - TASK 13 - Ativar Login via Google OAuth (Google Cloud + Supabase + Vercel)
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #12 (https://github.com/ainoolau/mana-e-dados/issues/12)
 - **Tier:** Orquestrador / Configuracao de Provedor
 - **Criterios de Aceitacao:**
-  - [ ] OAuth 2.0 Client ID criado no Google Cloud Console com redirect URI `https://tndclyzmlrhaiquysrok.supabase.co/auth/v1/callback`.
-  - [ ] Provedor Google ativado em Supabase -> Authentication -> Providers -> Google com Client ID e Client Secret.
+  - [x] OAuth 2.0 Client ID criado no Google Cloud Console com redirect URI `https://tndclyzmlrhaiquysrok.supabase.co/auth/v1/callback`.
+  - [x] Provedor Google ativado em Supabase -> Authentication -> Providers -> Google com Client ID e Client Secret.
   - [x] Site URL (`https://mana-e-dados.vercel.app`) e Redirect URLs configuradas no Supabase Auth.
-  - [ ] Variavel `VITE_ENABLE_GOOGLE_AUTH=true` cadastrada na Vercel e redeploy realizado.
-  - [ ] Login via Google validado mantendo isolamento RLS e deteccao automatica do Modo VIP da Illy.
+  - [x] Variavel `VITE_ENABLE_GOOGLE_AUTH=true` cadastrada na Vercel e redeploy realizado.
+  - [x] Login via Google validado mantendo isolamento RLS e deteccao automatica do Modo VIP da Illy.
