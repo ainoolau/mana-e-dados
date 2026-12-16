@@ -52,6 +52,7 @@ export interface FabCard {
   rulesText: string;
   legalities: CardLegality[];
   imageUrl?: string;
+  imageFallbacks?: string[];
   heroArtUrls?: string[];
   tcgplayerUrl?: string;
 }

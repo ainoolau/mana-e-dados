@@ -1,6 +1,7 @@
 const DEAD_CLOUDFRONT_PREFIX = 'https://d2wlb52bya4y8z.cloudfront.net/';
 const LIVE_LSS_S3_PREFIX = 'https://legendstory-production-s3-public.s3.amazonaws.com/';
 const FABRARY_HERO_ART_BASE = 'https://content.fabrary.net/hero-art/';
+const FABRARY_CARD_IMG_BASE = 'https://content.fabrary.net/cards/';
 
 const PROMO_ID_PREFIXES = ['HER', 'LGS', 'JDG', 'FAB', 'GEM', 'WIN', 'LSS'] as const;
 
@@ -24,14 +25,7 @@ function isPromoPrintingId(printingId: string): boolean {
   return PROMO_ID_PREFIXES.some((prefix) => upper.startsWith(prefix));
 }
 
-/**
- * Builds an ordered list of hero artwork URLs prioritizing borderless full-art character banners
- * (Fabrary hero-art CDN) followed by Marvel/Full-Art and standard card printings as fallbacks.
- */
-export function buildHeroFullArtUrls(
-  printingIds: readonly string[],
-  cardImageUrls: readonly string[],
-): string[] {
+function collectPrioritizedIds(printingIds: readonly string[], maxCount: number): string[] {
   const uniqueIds: string[] = [];
   const seenIds = new Set<string>();
 
@@ -42,11 +36,52 @@ export function buildHeroFullArtUrls(
     uniqueIds.push(clean);
   }
 
-  const prioritizedIds = [
+  return [
     ...uniqueIds.filter((id) => !isPromoPrintingId(id)),
     ...uniqueIds.filter((id) => isPromoPrintingId(id)),
-  ].slice(0, 4);
+  ].slice(0, maxCount);
+}
 
+/**
+ * Builds an ordered fallback list for standard card artwork across all printings plus Fabrary CDN.
+ */
+export function buildCardImageFallbacks(
+  printingIds: readonly string[],
+  cardImageUrls: readonly string[],
+  primaryUrl?: string,
+): string[] {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const normalizedPrimary = normalizeCardImageUrl(primaryUrl);
+  if (normalizedPrimary) seen.add(normalizedPrimary);
+
+  const pushUrl = (url?: string) => {
+    const normalized = normalizeCardImageUrl(url);
+    if (!normalized || seen.has(normalized)) return;
+    seen.add(normalized);
+    candidates.push(normalized);
+  };
+
+  for (const url of cardImageUrls) {
+    pushUrl(url);
+  }
+
+  for (const id of collectPrioritizedIds(printingIds, 4)) {
+    pushUrl(`${FABRARY_CARD_IMG_BASE}${id}.webp`);
+  }
+
+  return candidates;
+}
+
+/**
+ * Builds an ordered list of hero artwork URLs prioritizing borderless full-art character banners
+ * (Fabrary hero-art CDN) followed by Marvel/Full-Art, standard printings, and Fabrary card CDN.
+ */
+export function buildHeroFullArtUrls(
+  printingIds: readonly string[],
+  cardImageUrls: readonly string[],
+): string[] {
+  const prioritizedIds = collectPrioritizedIds(printingIds, 4);
   const candidates: string[] = [];
   const seenUrls = new Set<string>();
   const pushUrl = (url?: string) => {
@@ -62,6 +97,10 @@ export function buildHeroFullArtUrls(
 
   for (const cardUrl of cardImageUrls) {
     pushUrl(cardUrl);
+  }
+
+  for (const id of prioritizedIds) {
+    pushUrl(`${FABRARY_CARD_IMG_BASE}${id}.webp`);
   }
 
   return candidates;

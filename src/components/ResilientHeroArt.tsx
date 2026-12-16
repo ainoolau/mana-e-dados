@@ -57,6 +57,7 @@ export function ResilientHeroArt({
       src={activeUrl}
       alt={alt}
       loading={loading}
+      referrerPolicy="no-referrer"
       aria-hidden={ariaHidden || undefined}
       onError={() => {
         setFailedState({ signature, index: activeIndex + 1 });

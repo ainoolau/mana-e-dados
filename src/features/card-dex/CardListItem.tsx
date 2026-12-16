@@ -71,6 +71,7 @@ export function CardListItem({
         <div className="flex items-start gap-3">
           <ResilientHeroArt
             src={card.imageUrl}
+            fallbacks={card.imageFallbacks}
             alt={card.name}
             loading="lazy"
             className="h-24 w-[4.3rem] shrink-0 rounded-xl border border-cashmere/15 bg-obsidian object-cover shadow-tactile"
