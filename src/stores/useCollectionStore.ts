@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { getCardCollectionKey } from '../domain/collectionMath';
+import { deleteRemoteRecord } from '../services/cloudSync';
 import type { CollectionItem, FabCard } from '../types/fab';
 
 export const COLLECTION_STORAGE_KEY = 'mana-e-dados-collection-v1';
@@ -71,20 +72,30 @@ export const useCollectionStore = create<CollectionStoreState>()(
       items: {},
 
       setOwnedQuantity: (card, quantity) => {
+        const key = getCardCollectionKey(card);
         set((state) => ({
           items: applyQuantityUpdate(state.items, card, quantity),
         }));
+        if (!Number.isFinite(quantity) || Math.floor(quantity) <= 0) {
+          void deleteRemoteRecord('collection_items', 'card_key', key);
+        }
       },
 
       adjustOwnedQuantity: (card, delta) => {
         if (delta === 0) return;
         const key = getCardCollectionKey(card);
+        let removed = false;
         set((state) => {
           const current = state.items[key]?.ownedQuantity ?? 0;
+          const nextQty = current + delta;
+          if (nextQty <= 0) removed = true;
           return {
-            items: applyQuantityUpdate(state.items, card, current + delta),
+            items: applyQuantityUpdate(state.items, card, nextQty),
           };
         });
+        if (removed) {
+          void deleteRemoteRecord('collection_items', 'card_key', key);
+        }
       },
 
       clearCollection: () => {

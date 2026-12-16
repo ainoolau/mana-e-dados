@@ -54,6 +54,17 @@ describe('Vercel PWA deployment configuration', () => {
 
     const pattern = new RegExp(`^${rewrite?.source ?? ''}$`);
     expect(pattern.test('/api/import-fabrary')).toBe(false);
+    expect(pattern.test('/privacidade.html')).toBe(false);
     expect(pattern.test('/decks/123')).toBe(true);
+  });
+
+  it('sets strict security headers on all routes', () => {
+    const globalRule = config.headers.find((entry) => entry.source === '/(.*)');
+    expect(globalRule?.headers).toContainEqual({ key: 'X-Content-Type-Options', value: 'nosniff' });
+    expect(globalRule?.headers).toContainEqual({ key: 'X-Frame-Options', value: 'DENY' });
+    expect(globalRule?.headers).toContainEqual({
+      key: 'Permissions-Policy',
+      value: 'camera=(), microphone=(), geolocation=()',
+    });
   });
 });

@@ -59,18 +59,18 @@ export function OpponentListPanel({
           <button
             type="button"
             onClick={onQuickMatchup}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-cashmere/15 bg-elevated px-3 text-sm font-medium text-cashmere shadow-tactile transition-colors duration-100 hover:border-gold/45 touch-manipulation"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-cashmere/15 bg-elevated px-3 text-xs font-semibold text-cashmere shadow-tactile transition-all duration-100 hover:border-gold/45 active:scale-95 touch-manipulation sm:text-sm"
           >
             <Swords className="h-4 w-4 text-gold" aria-hidden="true" />
-            <span>Anotar Confronto</span>
+            <span>Confronto</span>
           </button>
           <button
             type="button"
             onClick={() => setIsFormOpen((prev) => !prev)}
-            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-thyme px-3 text-sm font-medium text-cashmere shadow-tactile transition-colors duration-100 hover:bg-thyme-hover touch-manipulation"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-lg bg-thyme px-3 text-xs font-semibold text-cashmere shadow-tactile transition-all duration-100 hover:bg-thyme-hover active:scale-95 touch-manipulation sm:text-sm"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
-            <span>Novo Oponente</span>
+            <span>Oponente</span>
           </button>
         </div>
       </div>
@@ -108,7 +108,7 @@ export function OpponentListPanel({
             Nenhum oponente cadastrado ainda
           </p>
           <p className="text-sm leading-relaxed text-muted">
-            Cadastre colegas de mesa para registrar tendências, sideboard e histórico de confrontos.
+            Registre tendências, sideboard e histórico dos seus confrontos.
           </p>
           <button
             type="button"

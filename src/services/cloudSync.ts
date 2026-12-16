@@ -43,6 +43,12 @@ interface RemoteMatchupRow {
   created_at: string;
 }
 
+function assertNoSupabaseError(error: { message: string } | null, context: string): void {
+  if (error) {
+    throw new Error(`Falha na sincronização (${context}): ${error.message}`);
+  }
+}
+
 /**
  * Pulls authenticated user's profile and collections/decks/journal from Supabase
  * and merges safely with local offline data.
@@ -70,6 +76,12 @@ export async function pullUserCloudState(userId: string): Promise<CloudProfileDa
       .select('id, opponent_id, match_date, matchup, outcome, notes, created_at')
       .eq('user_id', userId),
   ]);
+
+  assertNoSupabaseError(profileRes.error, 'perfil');
+  assertNoSupabaseError(decksRes.error, 'decks');
+  assertNoSupabaseError(collectionRes.error, 'coleção');
+  assertNoSupabaseError(opponentsRes.error, 'oponentes');
+  assertNoSupabaseError(matchupsRes.error, 'matchups');
 
   if (decksRes.data && decksRes.data.length > 0) {
     const localDecks = useDeckStore.getState().decks;
@@ -152,7 +164,8 @@ export async function pullUserCloudState(userId: string): Promise<CloudProfileDa
 }
 
 /**
- * Upserts local decks, collection, journal, and profile preferences to Supabase under RLS.
+ * Upserts local decks, collection, journal, and profile preferences to Supabase under RLS,
+ * verifying errors so failures are surfaced instead of silently ignored.
  */
 export async function pushUserCloudState(userId: string, displayName: string): Promise<void> {
   if (!supabase) return;
@@ -163,13 +176,14 @@ export async function pushUserCloudState(userId: string, displayName: string): P
   const collectionItems = useCollectionStore.getState().items;
   const { opponents, entries } = useJournalStore.getState();
 
-  await supabase
+  const profileUpdate = await supabase
     .from('profiles')
     .update({ display_name: displayName, theme, updated_at: now })
     .eq('id', userId);
+  assertNoSupabaseError(profileUpdate.error, 'perfil');
 
   if (decks.length > 0) {
-    await supabase.from('decks').upsert(
+    const decksRes = await supabase.from('decks').upsert(
       decks.map((deck) => ({
         id: deck.id,
         user_id: userId,
@@ -179,6 +193,7 @@ export async function pushUserCloudState(userId: string, displayName: string): P
         updated_at: deck.updatedAt || now,
       })),
     );
+    assertNoSupabaseError(decksRes.error, 'decks');
   }
 
   const collectionRows = Object.entries(collectionItems).map(([cardKey, item]) => ({
@@ -189,11 +204,12 @@ export async function pushUserCloudState(userId: string, displayName: string): P
     updated_at: item.updatedAt || now,
   }));
   if (collectionRows.length > 0) {
-    await supabase.from('collection_items').upsert(collectionRows);
+    const collectionRes = await supabase.from('collection_items').upsert(collectionRows);
+    assertNoSupabaseError(collectionRes.error, 'coleção');
   }
 
   if (opponents.length > 0) {
-    await supabase.from('opponents').upsert(
+    const opponentsRes = await supabase.from('opponents').upsert(
       opponents.map((opp) => ({
         id: opp.id,
         user_id: userId,
@@ -205,10 +221,11 @@ export async function pushUserCloudState(userId: string, displayName: string): P
         updated_at: now,
       })),
     );
+    assertNoSupabaseError(opponentsRes.error, 'oponentes');
   }
 
   if (entries.length > 0) {
-    await supabase.from('matchup_entries').upsert(
+    const entriesRes = await supabase.from('matchup_entries').upsert(
       entries.map((entry) => ({
         id: entry.id,
         user_id: userId,
@@ -221,5 +238,25 @@ export async function pushUserCloudState(userId: string, displayName: string): P
         updated_at: now,
       })),
     );
+    assertNoSupabaseError(entriesRes.error, 'matchups');
+  }
+}
+
+/**
+ * Deletes a single owned row from Supabase under RLS when the user removes it locally.
+ */
+export async function deleteRemoteRecord(
+  table: 'decks' | 'collection_items' | 'opponents' | 'matchup_entries',
+  keyColumn: 'id' | 'card_key',
+  keyValue: string,
+): Promise<void> {
+  if (!supabase || !keyValue) return;
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id;
+    if (!userId) return;
+    await supabase.from(table).delete().eq('user_id', userId).eq(keyColumn, keyValue);
+  } catch {
+    // Ignore offline deletion failures so local UX stays instant.
   }
 }

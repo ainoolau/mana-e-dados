@@ -269,4 +269,21 @@ describe('api/card-prices POST handler', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('Retry-After')).toBe('60');
   });
+
+  it('rejects oversized request payloads with HTTP 413', async () => {
+    const oversized = await POST(
+      new Request('https://app.local/api/card-prices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'content-length': '128000',
+          'x-forwarded-for': '198.51.100.55',
+        },
+        body: JSON.stringify({
+          cards: [{ key: 'sink below::1', name: 'Sink Below', pitch: 1 }],
+        }),
+      }),
+    );
+    expect(oversized.status).toBe(413);
+  });
 });

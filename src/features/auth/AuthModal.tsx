@@ -88,24 +88,13 @@ export function AuthModal() {
               <AccountInfoPanel />
             ) : (
               <>
-                <section className="mt-4 rounded-2xl border border-cashmere/15 bg-obsidian/65 p-3.5 text-xs leading-relaxed text-muted">
-                  <div className="flex items-center gap-2 font-semibold text-cashmere">
-                    <Info className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                    <span>Como funciona jogar sem conta</span>
-                  </div>
-                  <ul className="mt-2 list-disc space-y-1 pl-4">
-                    <li>
-                      <strong className="text-cashmere">Liberado sem login:</strong> mesa 1v1,
-                      turnos, relógio, busca de cartas, decks, coleção, diário e dados (mesmo sem
-                      internet).
-                    </li>
-                    <li>
-                      <strong className="text-pitch-yellow">Limites sem conta:</strong> os dados
-                      ficam salvos <strong className="text-cashmere">apenas neste aparelho</strong>{' '}
-                      — não sincronizam entre celular/PC e podem ser perdidos se você limpar os
-                      dados do navegador ou trocar de celular.
-                    </li>
-                  </ul>
+                <section className="mt-4 flex items-start gap-2.5 rounded-2xl border border-cashmere/15 bg-obsidian/65 px-3.5 py-3 text-xs leading-relaxed text-muted">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                  <p>
+                    <strong className="text-cashmere">Sem conta:</strong> tudo funciona offline neste
+                    aparelho. <strong className="text-cashmere">Com conta:</strong> seus decks,
+                    coleção e diário sincronizam na nuvem.
+                  </p>
                 </section>
 
                 {isSupabaseConfigured ? (

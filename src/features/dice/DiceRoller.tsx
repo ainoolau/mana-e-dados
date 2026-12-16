@@ -1,4 +1,5 @@
 import { Dices } from 'lucide-react';
+import { motion } from 'motion/react';
 import { DIE_TYPES } from '../../domain/diceEngine';
 import { useDiceStore } from '../../stores/useDiceStore';
 import type { RollMode } from '../../types/dice';
@@ -47,7 +48,7 @@ export function DiceRoller() {
           Dados de RPG
         </h1>
         <p className="text-xs text-muted">
-          Rolagem poliedral d4 a d100 com Vantagem, Desvantagem e destaque crítico.
+          d4 a d100 com Vantagem, Desvantagem e destaque crítico.
         </p>
       </div>
 
@@ -108,7 +109,11 @@ export function DiceRoller() {
           {latestRoll ? `Última rolagem (${latestRoll.die.toUpperCase()})` : `Selecionado: ${selectedDie.toUpperCase()}`}
         </span>
 
-        <div
+        <motion.div
+          key={latestRoll?.id ?? 'idle'}
+          initial={latestRoll ? { scale: 0.78, rotate: -6, opacity: 0.4 } : false}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 480, damping: 24 }}
           className={`font-display text-6xl font-bold leading-none tabular-nums ${
             latestRoll?.isNatural20
               ? 'text-gold'
@@ -118,7 +123,7 @@ export function DiceRoller() {
           }`}
         >
           {latestRoll ? latestRoll.result : '—'}
-        </div>
+        </motion.div>
 
         {latestRoll?.isNatural20 && (
           <p className="rounded-md border border-gold/45 bg-gold/20 px-3 py-1 text-xs font-semibold text-gold">

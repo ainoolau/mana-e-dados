@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { getTodayIsoDate } from '../domain/journalFilters';
+import { deleteRemoteRecord } from '../services/cloudSync';
 import type { MatchupEntry, MatchupOutcome, OpponentProfile } from '../types/journal';
 
 export const JOURNAL_STORAGE_KEY = 'mana-e-dados-journal-v1';
@@ -102,11 +103,13 @@ export const useJournalStore = create<JournalState>()(
           }),
         })),
 
-      deleteOpponent: (id) =>
+      deleteOpponent: (id) => {
         set((state) => ({
           opponents: state.opponents.filter((opponent) => opponent.id !== id),
           entries: state.entries.filter((entry) => entry.opponentId !== id),
-        })),
+        }));
+        void deleteRemoteRecord('opponents', 'id', id);
+      },
 
       addMatchupEntry: (input) => {
         const id = createRecordId('entry');
@@ -147,10 +150,12 @@ export const useJournalStore = create<JournalState>()(
           }),
         })),
 
-      deleteMatchupEntry: (id) =>
+      deleteMatchupEntry: (id) => {
         set((state) => ({
           entries: state.entries.filter((entry) => entry.id !== id),
-        })),
+        }));
+        void deleteRemoteRecord('matchup_entries', 'id', id);
+      },
     }),
     {
       name: JOURNAL_STORAGE_KEY,

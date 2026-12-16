@@ -259,3 +259,16 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - [x] Site URL (`https://mana-e-dados.vercel.app`) e Redirect URLs configuradas no Supabase Auth.
   - [x] Variavel `VITE_ENABLE_GOOGLE_AUTH=true` cadastrada na Vercel e redeploy realizado.
   - [x] Login via Google validado mantendo isolamento RLS e deteccao automatica do Modo VIP da Illy.
+
+---
+
+## [ ] TODO - TASK 14 - Importacao Direta por Link do Fabrary (via `FABRARY_API_KEY`)
+
+- **Status:** TODO
+- **Tier:** Executor Principal
+- **Pre-requisito externo:** Solicitar uma `x-api-key` oficial de parceiro comunitario junto ao criador do Fabrary (Discord oficial: `https://discord.gg/dQ9byw6YEc` ou `https://fabrary.net`).
+- **Criterios de Aceitacao:**
+  - [ ] Variavel `FABRARY_API_KEY` cadastrada somente no servidor da Vercel (nunca com prefixo `VITE_`).
+  - [ ] Endpoint `api/import-fabrary.ts` consulta a API oficial do Fabrary quando `FABRARY_API_KEY` estiver configurada e retorna a lista completa de cartas (Heroi, Equipamentos, Main Deck e Sideboard/Inventory), mantendo fallback seguro para `Export -> Text` quando ausente.
+  - [ ] `ImportDeckModal` permite importar o deck inteiro em 1 clique colando apenas o link `https://fabrary.net/decks/<id>`.
+  - [ ] Testes unitarios em `src/apiImportFabrary.test.ts` cobrem sucesso com chave, fallback sem chave e erros HTTP.

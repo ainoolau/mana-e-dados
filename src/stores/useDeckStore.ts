@@ -5,6 +5,7 @@ import {
   getDeckFormatLimits,
   inferCardDeckSection,
 } from '../domain/deckMath';
+import { deleteRemoteRecord } from '../services/cloudSync';
 import type { DeckCardEntry, DeckSection, FabCard, FabDeck } from '../types/fab';
 
 export const DECKS_STORAGE_KEY = 'mana-e-dados-decks-v1';
@@ -248,6 +249,7 @@ export const useDeckStore = create<DeckStoreState>()(
             activeDeckId: nextActiveId,
           };
         });
+        void deleteRemoteRecord('decks', 'id', id);
       },
 
       setDeckHero: (deckId, card) => {

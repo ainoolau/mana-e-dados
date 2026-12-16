@@ -66,8 +66,7 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
         <div className="rounded-xl border border-cashmere/10 bg-slate p-6 text-center shadow-tactile">
           <p className="font-display text-base font-semibold text-cashmere">Nenhum deck criado ainda</p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Crie um deck Classic Constructed (60+) ou Blitz (40+), ou importe direto do Fabrary para
-            montar Herói, Equipamentos, Main Deck, Sideboard e guia de matchups.
+            Crie um deck CC (60+) ou Blitz (40+), ou importe direto do Fabrary.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <button type="button" onClick={() => createDeck('Meu Primeiro Deck', 'cc')} className="inline-flex min-h-12 items-center justify-center rounded-lg bg-thyme px-5 text-sm font-semibold text-cashmere transition-colors duration-100 hover:bg-thyme-hover touch-manipulation">

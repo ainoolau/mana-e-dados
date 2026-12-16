@@ -175,7 +175,7 @@ export function PlayerPane({
               triggerHaptic(20);
               passTurn();
             }}
-            className={`pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation ${
+            className={`pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation ${
               isFinalDrawTurn
                 ? 'border-pitch-yellow/75 text-pitch-yellow'
                 : 'border-gold/65 text-gold'
