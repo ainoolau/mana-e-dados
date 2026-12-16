@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#151426" />
+    <title>Política de Privacidade — Grimório FaB</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #151426;
+        color: #f4f0fa;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        line-height: 1.65;
+        padding: 32px 16px;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #252242;
+        border: 1px solid rgba(242, 208, 139, 0.25);
+        border-radius: 20px;
+        padding: 28px;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.75rem;
+        color: #f2d08b;
+      }
+      h2 {
+        margin-top: 24px;
+        font-size: 1.1rem;
+        color: #c792ea;
+      }
+      p,
+      li {
+        color: #d6cee8;
+        font-size: 0.95rem;
+      }
+      a {
+        color: #f2d08b;
+      }
+      .back {
+        display: inline-block;
+        margin-top: 24px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(242, 208, 139, 0.35);
+        text-decoration: none;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Política de Privacidade — Grimório FaB</h1>
+      <p>Última atualização: dezembro de 2026.</p>
+
+      <h2>1. Dados coletados</h2>
+      <p>
+        O <strong>Grimório FaB</strong> pode ser utilizado sem conta (modo offline local). Quando
+        você opta por entrar usando e-mail/senha ou conta Google (via Supabase Auth), armazenamos
+        apenas:
+      </p>
+      <ul>
+        <li>Seu endereço de e-mail e nome de exibição escolhido para a mesa;</li>
+        <li>
+          Os dados que você mesmo registra no aplicativo: decks de Flesh and Blood, sua coleção de
+          cartas, oponentes e anotações de matchups.
+        </li>
+      </ul>
+
+      <h2>2. Uso e isolamento dos dados</h2>
+      <p>
+        Seus dados são utilizados exclusivamente para sincronizar seu grimório entre seus
+        dispositivos. Todas as tabelas no banco de dados possuem isolamento por usuário (Row Level
+        Security), impedindo o acesso de terceiros às suas informações. Não vendemos nem
+        compartilhamos dados pessoais com anunciantes.
+      </p>
+
+      <h2>3. Armazenamento local e exclusão</h2>
+      <p>
+        O aplicativo utiliza armazenamento local do navegador (<code>localStorage</code> e
+        <code>IndexedDB</code>) para funcionar offline. Você pode encerrar a sessão a qualquer
+        momento no menu de conta (o que limpa imediatamente os dados locais do aparelho) ou
+        solicitar a exclusão completa da sua conta pelo e-mail de suporte exibido na tela de login.
+      </p>
+
+      <a class="back" href="/">Voltar para o Grimório FaB</a>
+    </main>
+  </body>
+</html>
