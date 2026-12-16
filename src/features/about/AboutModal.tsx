@@ -1,4 +1,4 @@
-import { Download, Heart, Palette, UserRound, Wifi, WifiOff, X } from 'lucide-react';
+import { Download, ExternalLink, Heart, Palette, ShieldCheck, UserRound, Wifi, WifiOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ManoiCrest } from '../../components/ManoiCrest';
@@ -170,6 +170,17 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
                 </button>
               )}
             </div>
+
+            <a
+              href="/privacidade.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-gold"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-heal-teal" aria-hidden="true" />
+              <span>Segurança e Política de Privacidade (LGPD)</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
           </motion.div>
         </motion.div>
       )}
