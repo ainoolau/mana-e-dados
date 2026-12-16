@@ -16,6 +16,7 @@ interface MatchSetupSheetProps {
   initialTab: SetupSheetTab;
   onClose: () => void;
   onResetTimer: (format: FabFormat) => void;
+  onRematch: () => void;
 }
 
 /**
@@ -26,6 +27,7 @@ export function MatchSetupSheet({
   initialTab,
   onClose,
   onResetTimer,
+  onRematch,
 }: MatchSetupSheetProps) {
   const format = useFabGameStore((state) => state.format);
   const resetMatch = useFabGameStore((state) => state.resetMatch);
@@ -67,7 +69,7 @@ export function MatchSetupSheet({
             exit={{ y: 24, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-gold/35 bg-slate p-5 shadow-jewel"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-gold/35 bg-slate p-5 shadow-jewel"
           >
             <div className="flex items-center justify-between gap-2">
               <h2
@@ -121,6 +123,8 @@ export function MatchSetupSheet({
                     onResetTimer(format);
                     onClose();
                   }}
+                  onRematch={onRematch}
+                  onCloseSheet={onClose}
                   onReturnToSetup={() => {
                     triggerHaptic(20);
                     returnToSetup();

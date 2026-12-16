@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { formatTurnDuration } from '../../domain/turnRules';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  computeAccumulatedTurnSeconds,
+  formatTurnDuration,
+} from '../../domain/turnRules';
 import type { FabFormat } from '../../types/fab';
 
 export function getDefaultRoundSeconds(format: FabFormat): number {
@@ -27,33 +30,46 @@ export function computeTurnElapsedSeconds(
   turnStartedAt: number | null,
   isActiveMatch: boolean,
   nowMs = Date.now(),
+  turnAccumulatedMs = 0,
 ): number {
-  if (!isActiveMatch || turnStartedAt === null) {
+  if (!isActiveMatch) {
     return 0;
   }
-  return getElapsedTurnSeconds(turnStartedAt, nowMs);
+  return computeAccumulatedTurnSeconds(turnAccumulatedMs, turnStartedAt, nowMs);
 }
 
 /**
  * Round timer hook for Flesh and Blood Armory/CC (50m) and Blitz (30m) matches,
- * plus real-time elapsed turn clock from `turnStartedAt` when match is active.
+ * plus real-time elapsed turn clock synced with accumulated paused ms.
  */
 export function useRoundTimer(
   format: FabFormat,
+  turnAccumulatedMs: number,
   turnStartedAt: number | null,
   isActiveMatch: boolean,
+  onTimeExpired?: () => void,
 ) {
   const [secondsLeft, setSecondsLeft] = useState<number>(() =>
     getDefaultRoundSeconds(format),
   );
   const [isRunning, setIsRunning] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const onTimeExpiredRef = useRef(onTimeExpired);
+  onTimeExpiredRef.current = onTimeExpired;
+  const hasNotifiedExpirationRef = useRef(false);
 
   useEffect(() => {
     if (!isActiveMatch) {
       setIsRunning(false);
     }
   }, [isActiveMatch]);
+
+  useEffect(() => {
+    if (secondsLeft === 0 && isActiveMatch && !hasNotifiedExpirationRef.current) {
+      hasNotifiedExpirationRef.current = true;
+      onTimeExpiredRef.current?.();
+    }
+  }, [secondsLeft, isActiveMatch]);
 
   useEffect(() => {
     if (!isRunning || !isActiveMatch) {
@@ -99,6 +115,7 @@ export function useRoundTimer(
 
   const reset = useCallback(
     (nextFormat?: FabFormat) => {
+      hasNotifiedExpirationRef.current = false;
       setIsRunning(false);
       setSecondsLeft(getDefaultRoundSeconds(nextFormat ?? format));
     },
@@ -109,6 +126,7 @@ export function useRoundTimer(
     turnStartedAt,
     isActiveMatch,
     nowMs,
+    turnAccumulatedMs,
   );
 
   return {

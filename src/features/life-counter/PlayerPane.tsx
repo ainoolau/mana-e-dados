@@ -1,6 +1,7 @@
 import { ArrowRightLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { getOvertimeBadgeLabel } from '../../domain/turnRules';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
@@ -19,6 +20,11 @@ interface PlayerPaneProps {
   onOpenSetup: (initialTab: 'match' | 'heroes') => void;
 }
 
+const LIFE_ZONES = [
+  { delta: -1, symbol: '−', cls: 'justify-start pl-4 active:text-pitch-red', verb: 'Diminuir' },
+  { delta: 1, symbol: '+', cls: 'justify-end pr-4 active:text-heal-teal', verb: 'Aumentar' },
+] as const;
+
 /**
  * Clean full-art 1v1 tabletop pane with dual-visibility round/turn clock,
  * active-turn Pass Turn control, and optional progressive-disclosure Pitch/AP pill.
@@ -36,6 +42,9 @@ export function PlayerPane({
   const opponentName = useFabGameStore((state) => state.opponentName);
   const turnNumber = useFabGameStore((state) => state.turnNumber);
   const activeSeat = useFabGameStore((state) => state.activeSeat);
+  const isTurnTimerPaused = useFabGameStore((state) => state.isTurnTimerPaused);
+  const endOfRound = useFabGameStore((state) => state.endOfRound);
+  const overtimeTurnsRemaining = useFabGameStore((state) => state.overtimeTurnsRemaining);
   const showPitchTracker = useFabGameStore((state) => state.showPitchTracker);
   const adjustLife = useFabGameStore((state) => state.adjustLife);
   const passTurn = useFabGameStore((state) => state.passTurn);
@@ -48,6 +57,8 @@ export function PlayerPane({
   const seatTitle = seat === 'player' ? 'Illy' : opponentName.trim() || 'Oponente';
   const heroSubtitle = player.heroName?.trim() || 'Escolher herói';
   const deltaText = formatLifeDelta(pendingDelta);
+  const overtimeLabel = getOvertimeBadgeLabel(endOfRound, overtimeTurnsRemaining);
+  const isFinalDrawTurn = endOfRound && overtimeTurnsRemaining <= 0;
 
   return (
     <section
@@ -83,33 +94,22 @@ export function PlayerPane({
       />
 
       <div className="absolute inset-0 z-10 grid grid-cols-2">
-        <button
-          type="button"
-          aria-label={`Diminuir vida de ${seatTitle} (toque -1, segure -5)`}
-          onPointerDown={() => startPress(-1)}
-          onPointerUp={() => endPress(-1)}
-          onPointerLeave={cancelPress}
-          onPointerCancel={cancelPress}
-          className="flex h-full w-full items-center justify-start pl-4 text-cashmere/60 transition-colors hover:text-cashmere active:text-pitch-red touch-manipulation"
-        >
-          <span className="flex h-12 w-10 items-center justify-center rounded-2xl border border-cashmere/10 bg-obsidian/35 font-display text-2xl font-medium backdrop-blur-xs">
-            −
-          </span>
-        </button>
-
-        <button
-          type="button"
-          aria-label={`Aumentar vida de ${seatTitle} (toque +1, segure +5)`}
-          onPointerDown={() => startPress(1)}
-          onPointerUp={() => endPress(1)}
-          onPointerLeave={cancelPress}
-          onPointerCancel={cancelPress}
-          className="flex h-full w-full items-center justify-end pr-4 text-cashmere/60 transition-colors hover:text-cashmere active:text-heal-teal touch-manipulation"
-        >
-          <span className="flex h-12 w-10 items-center justify-center rounded-2xl border border-cashmere/10 bg-obsidian/35 font-display text-2xl font-medium backdrop-blur-xs">
-            +
-          </span>
-        </button>
+        {LIFE_ZONES.map((zone) => (
+          <button
+            key={zone.delta}
+            type="button"
+            aria-label={`${zone.verb} vida de ${seatTitle} (toque ${zone.delta > 0 ? '+1' : '-1'}, segure ${zone.delta > 0 ? '+5' : '-5'})`}
+            onPointerDown={() => startPress(zone.delta)}
+            onPointerUp={() => endPress(zone.delta)}
+            onPointerLeave={cancelPress}
+            onPointerCancel={cancelPress}
+            className={`flex h-full w-full items-center text-cashmere/60 transition-colors hover:text-cashmere touch-manipulation ${zone.cls}`}
+          >
+            <span className="flex h-12 w-10 items-center justify-center rounded-2xl border border-cashmere/10 bg-obsidian/35 font-display text-2xl font-medium backdrop-blur-xs">
+              {zone.symbol}
+            </span>
+          </button>
+        ))}
       </div>
 
       <PlayerPaneHeader
@@ -122,6 +122,8 @@ export function PlayerPane({
         isActiveTurn={isActiveTurn}
         isLowTime={isLowTime}
         isExpired={isExpired}
+        isPaused={isTurnTimerPaused}
+        overtimeLabel={overtimeLabel}
         showPitchTracker={showPitchTracker}
         resourcesOpen={resourcesOpen}
         floatingPitch={player.floatingPitch}
@@ -170,10 +172,14 @@ export function PlayerPane({
               triggerHaptic(20);
               passTurn();
             }}
-            className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border border-gold/65 bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide text-gold uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation"
+            className={`pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation ${
+              isFinalDrawTurn
+                ? 'border-pitch-yellow/75 text-pitch-yellow'
+                : 'border-gold/65 text-gold'
+            }`}
           >
             <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Passar Turno</span>
+            <span>{isFinalDrawTurn ? 'Encerrar (Empate)' : 'Passar Turno'}</span>
           </button>
         )}
       </div>

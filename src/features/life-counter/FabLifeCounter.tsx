@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { buildTurnHistorySummary } from '../../domain/turnRules';
+import {
+  buildMatchJournalNotes,
+  resolveMatchOutcome,
+} from '../../domain/turnRules';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
@@ -21,24 +24,16 @@ import { VictoryOverlay } from './VictoryOverlay';
 export function FabLifeCounter() {
   useWakeLock(true);
 
-  const format = useFabGameStore((state) => state.format);
-  const matchStatus = useFabGameStore((state) => state.matchStatus);
-  const winnerSeat = useFabGameStore((state) => state.winnerSeat);
-  const players = useFabGameStore((state) => state.players);
-  const opponentName = useFabGameStore((state) => state.opponentName);
-  const lifeHistory = useFabGameStore((state) => state.lifeHistory);
-  const turnNumber = useFabGameStore((state) => state.turnNumber);
-  const activeSeat = useFabGameStore((state) => state.activeSeat);
-  const turnStartedAt = useFabGameStore((state) => state.turnStartedAt);
-  const turnLogs = useFabGameStore((state) => state.turnLogs);
-  const setStartingSeat = useFabGameStore((state) => state.setStartingSeat);
-  const startMatch = useFabGameStore((state) => state.startMatch);
-  const returnToSetup = useFabGameStore((state) => state.returnToSetup);
-  const dismissVictory = useFabGameStore((state) => state.dismissVictory);
-  const resetMatch = useFabGameStore((state) => state.resetMatch);
+  const game = useFabGameStore();
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
 
-  const timer = useRoundTimer(format, turnStartedAt, matchStatus === 'playing');
+  const timer = useRoundTimer(
+    game.format,
+    game.turnAccumulatedMs,
+    game.turnStartedAt,
+    game.matchStatus === 'playing',
+    game.triggerEndOfRound,
+  );
 
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupInitialTab, setSetupInitialTab] = useState<SetupSheetTab>('match');
@@ -51,44 +46,59 @@ export function FabLifeCounter() {
   };
 
   const handleStartMatch = () => {
-    startMatch();
-    timer.reset(format);
+    game.startMatch();
+    timer.reset(game.format);
     timer.start();
   };
 
   const handleLobbyFormatSelected = (nextFormat: FabFormat, customLife?: number) => {
-    resetMatch(nextFormat, customLife);
+    game.resetMatch(nextFormat, customLife);
     timer.reset(nextFormat);
   };
 
   const handleNewMatch = () => {
-    returnToSetup();
-    timer.reset(format);
+    game.returnToSetup();
+    timer.reset(game.format);
+  };
+
+  const handleRematch = () => {
+    game.rematch();
+    timer.reset(game.format);
+    timer.start();
+  };
+
+  const handleToggleTimer = () => {
+    if (timer.isExpired) {
+      if (game.isTurnTimerPaused) game.resumeTurnTimer();
+      else game.pauseTurnTimer();
+      return;
+    }
+    const willPause = timer.isRunning;
+    timer.toggle();
+    if (willPause) game.pauseTurnTimer();
+    else game.resumeTurnTimer();
   };
 
   const handleAnnotateMatch = () => {
-    const playerLife = players.player.life;
-    const opponentLife = players.opponent.life;
-
-    let outcome: MatchupOutcome = 'practice';
-    if (opponentLife === 0 && playerLife > 0) {
-      outcome = 'win';
-    } else if (playerLife === 0 && opponentLife > 0) {
-      outcome = 'loss';
-    }
-
-    const opponentLabel = opponentName.trim() || 'Oponente';
-    const turnSummary = buildTurnHistorySummary(turnLogs, turnNumber, activeSeat, {
-      player: 'Illy',
-      opponent: opponentLabel,
+    const playerLife = game.players.player.life;
+    const opponentLife = game.players.opponent.life;
+    const outcome: MatchupOutcome = resolveMatchOutcome(game.winnerSeat, playerLife, opponentLife);
+    const summary = buildMatchJournalNotes({
+      finishReason: game.finishReason,
+      winnerSeat: game.winnerSeat,
+      playerLife,
+      opponentLife,
+      opponentName: game.opponentName,
+      turnLogs: game.turnLogs,
+      turnNumber: game.turnNumber,
+      activeSeat: game.activeSeat,
     });
-    const summary = `Placar na mesa: Illy ${playerLife} x ${opponentLife} ${opponentLabel}. ${turnSummary}`;
 
     setHistoryOpen(false);
     requestJournalDraft({
-      opponentName: opponentName.trim() || undefined,
-      playerHero: players.player.heroName,
-      opponentHero: players.opponent.heroName,
+      opponentName: game.opponentName.trim() || undefined,
+      playerHero: game.players.player.heroName,
+      opponentHero: game.players.opponent.heroName,
       outcome,
       notes: summary,
     });
@@ -96,7 +106,7 @@ export function FabLifeCounter() {
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-obsidian select-none">
-      {matchStatus === 'setup' ? (
+      {game.matchStatus === 'setup' ? (
         <MatchStartScreen
           onOpenThemes={() => openSetupTab('themes')}
           onOpenHeroes={() => openSetupTab('heroes')}
@@ -118,11 +128,11 @@ export function FabLifeCounter() {
 
           <CenterControlsBar
             formattedTime={timer.formattedTime}
-            isTimerRunning={timer.isRunning}
+            isTimerRunning={timer.isExpired ? !game.isTurnTimerPaused : timer.isRunning}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
-            historyCount={lifeHistory.length}
-            onToggleTimer={timer.toggle}
+            historyCount={game.lifeHistory.length}
+            onToggleTimer={handleToggleTimer}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
             onOpenSetup={() => openSetupTab('match')}
@@ -145,6 +155,7 @@ export function FabLifeCounter() {
         initialTab={setupInitialTab}
         onClose={() => setSetupOpen(false)}
         onResetTimer={(nextFormat) => timer.reset(nextFormat)}
+        onRematch={handleRematch}
       />
 
       <LifeHistoryModal
@@ -154,22 +165,24 @@ export function FabLifeCounter() {
       />
 
       <VictoryOverlay
-        isOpen={matchStatus === 'finished' && winnerSeat !== null}
-        winnerSeat={winnerSeat}
-        opponentName={opponentName}
-        playerState={players.player}
-        opponentState={players.opponent}
-        turnNumber={turnNumber}
+        isOpen={game.matchStatus === 'finished'}
+        winnerSeat={game.winnerSeat}
+        finishReason={game.finishReason}
+        opponentName={game.opponentName}
+        playerState={game.players.player}
+        opponentState={game.players.opponent}
+        turnNumber={game.turnNumber}
         remainingRoundTime={timer.formattedTime}
         onAnnotateMatch={handleAnnotateMatch}
+        onRematch={handleRematch}
         onNewMatch={handleNewMatch}
-        onDismiss={dismissVictory}
+        onDismiss={game.dismissVictory}
       />
 
       {firstPlayerOpen && (
         <FirstPlayerTouch
-          opponentName={opponentName}
-          onSelectStarter={(seat) => setStartingSeat(seat)}
+          opponentName={game.opponentName}
+          onSelectStarter={(seat) => game.setStartingSeat(seat)}
           onClose={() => setFirstPlayerOpen(false)}
         />
       )}

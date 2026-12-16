@@ -28,9 +28,11 @@ describe('round timer helpers', () => {
     expect(getElapsedTurnSeconds(Number.NaN, 1_040_000)).toBe(0);
   });
 
-  it('keeps turn elapsed seconds at 0 when match is not active', () => {
+  it('keeps turn elapsed seconds at 0 when match is not active and preserves accumulated ms while paused', () => {
     expect(computeTurnElapsedSeconds(1_000_000, false, 1_042_900)).toBe(0);
     expect(computeTurnElapsedSeconds(null, true, 1_042_900)).toBe(0);
     expect(computeTurnElapsedSeconds(1_000_000, true, 1_042_900)).toBe(42);
+    expect(computeTurnElapsedSeconds(null, true, 1_060_000, 15_000)).toBe(15);
+    expect(computeTurnElapsedSeconds(1_060_000, true, 1_070_500, 15_000)).toBe(25);
   });
 });

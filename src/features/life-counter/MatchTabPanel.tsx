@@ -5,10 +5,13 @@ import { useJournalStore } from '../../stores/useJournalStore';
 import type { FabFormat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { parsePositiveInt } from './lifeCounterHelpers';
+import { MatchEndPanel } from './MatchEndPanel';
 
 interface MatchTabPanelProps {
   onStartFormat: (format: FabFormat, customLife?: number) => void;
   onResetTimer: () => void;
+  onRematch: () => void;
+  onCloseSheet: () => void;
   onReturnToSetup?: () => void;
 }
 
@@ -19,9 +22,12 @@ interface MatchTabPanelProps {
 export function MatchTabPanel({
   onStartFormat,
   onResetTimer,
+  onRematch,
+  onCloseSheet,
   onReturnToSetup,
 }: MatchTabPanelProps) {
   const format = useFabGameStore((state) => state.format);
+  const matchStatus = useFabGameStore((state) => state.matchStatus);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const setOpponentName = useFabGameStore((state) => state.setOpponentName);
   const showPitchTracker = useFabGameStore((state) => state.showPitchTracker);
@@ -29,6 +35,7 @@ export function MatchTabPanel({
   const returnToSetup = useFabGameStore((state) => state.returnToSetup);
   const opponents = useJournalStore((state) => state.opponents);
   const [customLifeInput, setCustomLifeInput] = useState('30');
+  const handleReturn = onReturnToSetup ?? returnToSetup;
 
   return (
     <div className="space-y-4">
@@ -90,31 +97,26 @@ export function MatchTabPanel({
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onStartFormat('blitz')}
-            className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold active:scale-95 touch-manipulation ${
-              format === 'blitz'
-                ? 'border-gold bg-elevated text-gold'
-                : 'border-cashmere/15 bg-obsidian/60 text-cashmere'
-            }`}
-          >
-            <span>Blitz / Silver Age</span>
-            <span className="text-[11px] text-muted">20 Vida · 30:00</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onStartFormat('cc')}
-            className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold active:scale-95 touch-manipulation ${
-              format === 'cc'
-                ? 'border-gold bg-elevated text-gold'
-                : 'border-cashmere/15 bg-obsidian/60 text-cashmere'
-            }`}
-          >
-            <span>Classic Constructed</span>
-            <span className="text-[11px] text-muted">40 Vida · 50:00</span>
-          </button>
+          {(
+            [
+              { id: 'blitz', title: 'Blitz / Silver Age', meta: '20 Vida · 30:00' },
+              { id: 'cc', title: 'Classic Constructed', meta: '40 Vida · 50:00' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onStartFormat(item.id)}
+              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold active:scale-95 touch-manipulation ${
+                format === item.id
+                  ? 'border-gold bg-elevated text-gold'
+                  : 'border-cashmere/15 bg-obsidian/60 text-cashmere'
+              }`}
+            >
+              <span>{item.title}</span>
+              <span className="text-[11px] text-muted">{item.meta}</span>
+            </button>
+          ))}
         </div>
 
         <div className="mt-2 flex items-center gap-2">
@@ -167,21 +169,25 @@ export function MatchTabPanel({
         </span>
       </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          triggerHaptic(20);
-          if (onReturnToSetup) {
-            onReturnToSetup();
-          } else {
-            returnToSetup();
-          }
-        }}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cashmere/15 bg-obsidian/70 px-3 text-xs font-semibold text-cashmere transition-colors hover:border-gold/45 hover:text-gold active:scale-98 touch-manipulation"
-      >
-        <ArrowLeft className="h-4 w-4 text-rose" aria-hidden="true" />
-        <span>Voltar para Configurar Combate</span>
-      </button>
+      {matchStatus === 'playing' ? (
+        <MatchEndPanel
+          onRematch={onRematch}
+          onReturnToSetup={handleReturn}
+          onCloseSheet={onCloseSheet}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(20);
+            handleReturn();
+          }}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cashmere/15 bg-obsidian/70 px-3 text-xs font-semibold text-cashmere transition-colors hover:border-gold/45 hover:text-gold active:scale-98 touch-manipulation"
+        >
+          <ArrowLeft className="h-4 w-4 text-rose" aria-hidden="true" />
+          <span>Voltar para Configurar Combate</span>
+        </button>
+      )}
     </div>
   );
 }

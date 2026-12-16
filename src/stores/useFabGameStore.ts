@@ -11,10 +11,15 @@ import {
   getPitchResourceValue,
   getStartingLifeForFormat,
 } from '../domain/fabRules';
-import { getOppositeSeat } from '../domain/turnRules';
+import {
+  advanceOvertimeState,
+  computeAccumulatedTurnSeconds,
+  getOppositeSeat,
+} from '../domain/turnRules';
 import type {
   FabFormat,
   LifeHistoryEntry,
+  MatchFinishReason,
   MatchStatus,
   PitchValue,
   PlayerSeat,
@@ -34,18 +39,29 @@ export interface FabGameState {
   customStartingLife: number;
   matchStatus: MatchStatus;
   winnerSeat: PlayerSeat | null;
+  finishReason: MatchFinishReason | null;
   opponentName: string;
   players: Record<PlayerSeat, PlayerTableState>;
   lifeHistory: LifeHistoryEntry[];
   turnNumber: number;
   activeSeat: PlayerSeat;
   turnStartedAt: number | null;
+  turnAccumulatedMs: number;
+  isTurnTimerPaused: boolean;
+  endOfRound: boolean;
+  overtimeTurnsRemaining: number;
   turnLogs: TurnLogEntry[];
   showPitchTracker: boolean;
 
   startMatch: (starterSeat?: PlayerSeat) => void;
   returnToSetup: () => void;
   dismissVictory: () => void;
+  pauseTurnTimer: (nowMs?: number) => void;
+  resumeTurnTimer: (nowMs?: number) => void;
+  triggerEndOfRound: () => void;
+  concedeMatch: (concedingSeat: PlayerSeat) => void;
+  declareDraw: (reason?: 'time-draw' | 'agreed-draw') => void;
+  rematch: () => void;
   adjustLife: (seat: PlayerSeat, delta: number) => void;
   setPlayerStartingLife: (seat: PlayerSeat, startingLife: number) => void;
   setPlayerHeroName: (seat: PlayerSeat, heroName: string) => void;
@@ -69,6 +85,10 @@ const MAX_LIFE_HISTORY = 60;
 
 function createHistoryId(): string {
   return `lh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function resolveNowMs(nowMs?: number): number {
+  return typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
 }
 
 function appendLifeHistory(
@@ -164,12 +184,17 @@ export const useFabGameStore = create<FabGameState>()(
       customStartingLife: 20,
       matchStatus: 'setup',
       winnerSeat: null,
+      finishReason: null,
       opponentName: '',
       players: buildInitialPlayers(20),
       lifeHistory: [],
       turnNumber: 1,
       activeSeat: 'player',
       turnStartedAt: null,
+      turnAccumulatedMs: 0,
+      isTurnTimerPaused: false,
+      endOfRound: false,
+      overtimeTurnsRemaining: 1,
       turnLogs: [],
       showPitchTracker: false,
 
@@ -177,9 +202,14 @@ export const useFabGameStore = create<FabGameState>()(
         set((state) => ({
           matchStatus: 'playing',
           winnerSeat: null,
+          finishReason: null,
           activeSeat: starterSeat ?? state.activeSeat,
           turnNumber: 1,
           turnStartedAt: Date.now(),
+          turnAccumulatedMs: 0,
+          isTurnTimerPaused: false,
+          endOfRound: false,
+          overtimeTurnsRemaining: 1,
           turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
@@ -189,8 +219,13 @@ export const useFabGameStore = create<FabGameState>()(
         set((state) => ({
           matchStatus: 'setup',
           winnerSeat: null,
+          finishReason: null,
           turnNumber: 1,
           turnStartedAt: null,
+          turnAccumulatedMs: 0,
+          isTurnTimerPaused: false,
+          endOfRound: false,
+          overtimeTurnsRemaining: 1,
           turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
@@ -200,7 +235,79 @@ export const useFabGameStore = create<FabGameState>()(
         set((state) => ({
           matchStatus: 'playing',
           winnerSeat: null,
+          finishReason: null,
+          isTurnTimerPaused: false,
           turnStartedAt: state.turnStartedAt ?? Date.now(),
+        })),
+
+      pauseTurnTimer: (nowMs) =>
+        set((state) => {
+          const effectiveNow = resolveNowMs(nowMs);
+          const addedMs =
+            state.turnStartedAt !== null
+              ? Math.max(0, effectiveNow - state.turnStartedAt)
+              : 0;
+          return {
+            turnAccumulatedMs: state.turnAccumulatedMs + addedMs,
+            turnStartedAt: null,
+            isTurnTimerPaused: true,
+          };
+        }),
+
+      resumeTurnTimer: (nowMs) =>
+        set((state) => {
+          if (state.matchStatus !== 'playing') {
+            return state;
+          }
+          return {
+            turnStartedAt: resolveNowMs(nowMs),
+            isTurnTimerPaused: false,
+          };
+        }),
+
+      triggerEndOfRound: () =>
+        set((state) => {
+          if (state.matchStatus !== 'playing' || state.endOfRound) {
+            return state;
+          }
+          return {
+            endOfRound: true,
+            overtimeTurnsRemaining: 1,
+          };
+        }),
+
+      concedeMatch: (concedingSeat) =>
+        set({
+          matchStatus: 'finished',
+          winnerSeat: getOppositeSeat(concedingSeat),
+          finishReason: 'concede',
+          turnStartedAt: null,
+          isTurnTimerPaused: true,
+        }),
+
+      declareDraw: (reason) =>
+        set({
+          matchStatus: 'finished',
+          winnerSeat: null,
+          finishReason: reason ?? 'agreed-draw',
+          turnStartedAt: null,
+          isTurnTimerPaused: true,
+        }),
+
+      rematch: () =>
+        set((state) => ({
+          matchStatus: 'playing',
+          turnNumber: 1,
+          turnAccumulatedMs: 0,
+          turnStartedAt: Date.now(),
+          isTurnTimerPaused: false,
+          endOfRound: false,
+          overtimeTurnsRemaining: 1,
+          winnerSeat: null,
+          finishReason: null,
+          turnLogs: [],
+          lifeHistory: [],
+          players: restorePlayersForMatchStart(state.players),
         })),
 
       adjustLife: (seat, delta) =>
@@ -237,7 +344,9 @@ export const useFabGameStore = create<FabGameState>()(
               ? {
                   matchStatus: 'finished' as const,
                   winnerSeat: getOppositeSeat(seat),
+                  finishReason: 'life-zero' as const,
                   turnStartedAt: null,
+                  isTurnTimerPaused: true,
                 }
               : {}),
           };
@@ -380,6 +489,10 @@ export const useFabGameStore = create<FabGameState>()(
             activeSeat: seat,
             turnNumber: 1,
             turnStartedAt: isPlaying ? Date.now() : null,
+            turnAccumulatedMs: 0,
+            isTurnTimerPaused: false,
+            endOfRound: false,
+            overtimeTurnsRemaining: 1,
             turnLogs: [],
             players: {
               opponent: createResetTurnState(state.players.opponent),
@@ -390,12 +503,12 @@ export const useFabGameStore = create<FabGameState>()(
 
       passTurn: (nowMs) =>
         set((state) => {
-          const effectiveNow =
-            typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
-          const durationSeconds =
-            state.turnStartedAt !== null
-              ? Math.max(0, Math.round((effectiveNow - state.turnStartedAt) / 1000))
-              : 0;
+          const effectiveNow = resolveNowMs(nowMs);
+          const durationSeconds = computeAccumulatedTurnSeconds(
+            state.turnAccumulatedMs,
+            state.turnStartedAt,
+            effectiveNow,
+          );
           const endedSeat = state.activeSeat;
           const entry: TurnLogEntry = {
             turnNumber: state.turnNumber,
@@ -403,16 +516,37 @@ export const useFabGameStore = create<FabGameState>()(
             durationSeconds,
             endedAt: new Date(effectiveNow).toISOString(),
           };
+          const nextPlayers = {
+            ...state.players,
+            [endedSeat]: createResetTurnState(state.players[endedSeat]),
+          };
+          const overtime = advanceOvertimeState(
+            state.endOfRound,
+            state.overtimeTurnsRemaining,
+          );
+
+          if (overtime.shouldEndAsDraw) {
+            return {
+              matchStatus: 'finished' as const,
+              winnerSeat: null,
+              finishReason: 'time-draw' as const,
+              turnStartedAt: null,
+              turnAccumulatedMs: 0,
+              isTurnTimerPaused: true,
+              overtimeTurnsRemaining: 0,
+              turnLogs: [...state.turnLogs, entry],
+              players: nextPlayers,
+            };
+          }
 
           return {
             turnNumber: state.turnNumber + 1,
             activeSeat: getOppositeSeat(endedSeat),
-            turnStartedAt: effectiveNow,
+            turnAccumulatedMs: 0,
+            overtimeTurnsRemaining: overtime.nextRemaining,
+            turnStartedAt: state.isTurnTimerPaused ? null : effectiveNow,
             turnLogs: [...state.turnLogs, entry],
-            players: {
-              ...state.players,
-              [endedSeat]: createResetTurnState(state.players[endedSeat]),
-            },
+            players: nextPlayers,
           };
         }),
 
@@ -429,11 +563,16 @@ export const useFabGameStore = create<FabGameState>()(
               format === 'custom' ? startingLife : state.customStartingLife,
             matchStatus: nextStatus,
             winnerSeat: null,
+            finishReason: null,
             players: buildInitialPlayers(startingLife, state.players),
             lifeHistory: [],
             turnNumber: 1,
             activeSeat: 'player',
             turnStartedAt: nextStatus === 'playing' ? Date.now() : null,
+            turnAccumulatedMs: 0,
+            isTurnTimerPaused: false,
+            endOfRound: false,
+            overtimeTurnsRemaining: 1,
             turnLogs: [],
           };
         }),
@@ -459,11 +598,26 @@ export const useFabGameStore = create<FabGameState>()(
           (persisted.winnerSeat === 'opponent' || persisted.winnerSeat === 'player')
             ? persisted.winnerSeat
             : null;
+        const safeIsPaused =
+          typeof persisted.isTurnTimerPaused === 'boolean'
+            ? persisted.isTurnTimerPaused
+            : false;
         const safeTurnStartedAt =
-          safeMatchStatus === 'playing'
+          safeMatchStatus === 'playing' && !safeIsPaused
             ? typeof persisted.turnStartedAt === 'number' && persisted.turnStartedAt > 0
               ? persisted.turnStartedAt
               : Date.now()
+            : null;
+        const safeFinishReason: MatchFinishReason | null =
+          safeMatchStatus === 'finished'
+            ? persisted.finishReason === 'life-zero' ||
+              persisted.finishReason === 'concede' ||
+              persisted.finishReason === 'time-draw' ||
+              persisted.finishReason === 'agreed-draw'
+              ? persisted.finishReason
+              : safeWinnerSeat !== null
+                ? 'life-zero'
+                : 'agreed-draw'
             : null;
         const safeHistory: LifeHistoryEntry[] = Array.isArray(persisted.lifeHistory)
           ? persisted.lifeHistory.map((entry) => ({
@@ -481,6 +635,7 @@ export const useFabGameStore = create<FabGameState>()(
           ...persisted,
           matchStatus: safeMatchStatus,
           winnerSeat: safeWinnerSeat,
+          finishReason: safeFinishReason,
           turnNumber:
             typeof persisted.turnNumber === 'number' && persisted.turnNumber >= 1
               ? persisted.turnNumber
@@ -490,6 +645,20 @@ export const useFabGameStore = create<FabGameState>()(
               ? persisted.activeSeat
               : 'player',
           turnStartedAt: safeTurnStartedAt,
+          turnAccumulatedMs:
+            typeof persisted.turnAccumulatedMs === 'number' &&
+            Number.isFinite(persisted.turnAccumulatedMs) &&
+            persisted.turnAccumulatedMs >= 0
+              ? persisted.turnAccumulatedMs
+              : 0,
+          isTurnTimerPaused: safeIsPaused,
+          endOfRound:
+            typeof persisted.endOfRound === 'boolean' ? persisted.endOfRound : false,
+          overtimeTurnsRemaining:
+            typeof persisted.overtimeTurnsRemaining === 'number' &&
+            Number.isFinite(persisted.overtimeTurnsRemaining)
+              ? Math.max(0, Math.floor(persisted.overtimeTurnsRemaining))
+              : 1,
           turnLogs: Array.isArray(persisted.turnLogs) ? persisted.turnLogs : [],
           showPitchTracker:
             typeof persisted.showPitchTracker === 'boolean'

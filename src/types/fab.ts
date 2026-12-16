@@ -2,6 +2,8 @@ export type FabFormat = 'cc' | 'blitz' | 'custom';
 
 export type MatchStatus = 'setup' | 'playing' | 'finished';
 
+export type MatchFinishReason = 'life-zero' | 'concede' | 'time-draw' | 'agreed-draw';
+
 export type PitchValue = 1 | 2 | 3;
 
 export type CardLegality = 'cc' | 'blitz' | 'll';

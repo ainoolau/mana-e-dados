@@ -7,6 +7,11 @@ describe('useFabGameStore', () => {
     expect(initial.matchStatus).toBe('setup');
     expect(initial.turnStartedAt).toBeNull();
     expect(initial.winnerSeat).toBeNull();
+    expect(initial.turnAccumulatedMs).toBe(0);
+    expect(initial.isTurnTimerPaused).toBe(false);
+    expect(initial.endOfRound).toBe(false);
+    expect(initial.overtimeTurnsRemaining).toBe(1);
+    expect(initial.finishReason).toBeNull();
   });
 
   beforeEach(() => {
@@ -15,11 +20,16 @@ describe('useFabGameStore', () => {
       customStartingLife: 40,
       matchStatus: 'playing',
       winnerSeat: null,
+      finishReason: null,
       opponentName: '',
       lifeHistory: [],
       turnNumber: 1,
       activeSeat: 'player',
       turnStartedAt: 1_000_000,
+      turnAccumulatedMs: 0,
+      isTurnTimerPaused: false,
+      endOfRound: false,
+      overtimeTurnsRemaining: 1,
       turnLogs: [],
       showPitchTracker: false,
       players: {
@@ -244,22 +254,120 @@ describe('useFabGameStore', () => {
     expect(state.players.opponent.life).toBe(0);
     expect(state.matchStatus).toBe('finished');
     expect(state.winnerSeat).toBe('player');
+    expect(state.finishReason).toBe('life-zero');
     expect(state.turnStartedAt).toBeNull();
+    expect(state.isTurnTimerPaused).toBe(true);
 
     store.dismissVictory();
     state = useFabGameStore.getState();
     expect(state.matchStatus).toBe('playing');
     expect(state.winnerSeat).toBeNull();
+    expect(state.finishReason).toBeNull();
+    expect(state.isTurnTimerPaused).toBe(false);
     expect(state.turnStartedAt).not.toBeNull();
 
     store.returnToSetup();
     state = useFabGameStore.getState();
     expect(state.matchStatus).toBe('setup');
     expect(state.winnerSeat).toBeNull();
+    expect(state.finishReason).toBeNull();
     expect(state.turnStartedAt).toBeNull();
     expect(state.players.opponent.life).toBe(40);
     expect(state.players.player.life).toBe(20);
     expect(state.opponentName).toBe('Lucas');
     expect(state.players.player.heroName).toBe('Aurora');
+  });
+
+  it('pauses and resumes turn timer preserving accumulated turn duration', () => {
+    const store = useFabGameStore.getState();
+
+    // Active for 15s, then paused for 60s, then resumed for 10s
+    store.pauseTurnTimer(1_015_000);
+    let state = useFabGameStore.getState();
+    expect(state.isTurnTimerPaused).toBe(true);
+    expect(state.turnStartedAt).toBeNull();
+    expect(state.turnAccumulatedMs).toBe(15_000);
+
+    store.resumeTurnTimer(1_075_000);
+    state = useFabGameStore.getState();
+    expect(state.isTurnTimerPaused).toBe(false);
+    expect(state.turnStartedAt).toBe(1_075_000);
+
+    store.passTurn(1_085_000);
+    state = useFabGameStore.getState();
+    expect(state.turnLogs[0]?.durationSeconds).toBe(25);
+    expect(state.turnAccumulatedMs).toBe(0);
+    expect(state.turnStartedAt).toBe(1_085_000);
+  });
+
+  it('runs end-of-round final turns and declares a time draw if no winner emerges', () => {
+    const store = useFabGameStore.getState();
+
+    store.triggerEndOfRound();
+    let state = useFabGameStore.getState();
+    expect(state.endOfRound).toBe(true);
+    expect(state.overtimeTurnsRemaining).toBe(1);
+    expect(state.matchStatus).toBe('playing');
+
+    // Player finishes current turn -> opponent gets 1 final turn
+    store.passTurn(1_020_000);
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('playing');
+    expect(state.activeSeat).toBe('opponent');
+    expect(state.turnNumber).toBe(2);
+    expect(state.overtimeTurnsRemaining).toBe(0);
+
+    // Opponent passes final turn without anyone reaching 0 life -> time draw
+    store.passTurn(1_050_000);
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('finished');
+    expect(state.winnerSeat).toBeNull();
+    expect(state.finishReason).toBe('time-draw');
+    expect(state.turnStartedAt).toBeNull();
+    expect(state.isTurnTimerPaused).toBe(true);
+    expect(state.turnLogs).toHaveLength(2);
+  });
+
+  it('handles concession, agreed draw, and rematch preserving heroes and opponent', () => {
+    const store = useFabGameStore.getState();
+    store.setOpponentName('Beatriz');
+    store.setPlayerHero('player', {
+      name: 'Enigma',
+      imageUrl: 'https://example.com/enigma.webp',
+      health: 40,
+      applyHealth: true,
+    });
+    store.adjustLife('player', -18);
+
+    store.concedeMatch('player');
+    let state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('finished');
+    expect(state.winnerSeat).toBe('opponent');
+    expect(state.finishReason).toBe('concede');
+    expect(state.turnStartedAt).toBeNull();
+    expect(state.isTurnTimerPaused).toBe(true);
+
+    store.rematch();
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('playing');
+    expect(state.winnerSeat).toBeNull();
+    expect(state.finishReason).toBeNull();
+    expect(state.turnNumber).toBe(1);
+    expect(state.turnLogs).toHaveLength(0);
+    expect(state.lifeHistory).toHaveLength(0);
+    expect(state.endOfRound).toBe(false);
+    expect(state.overtimeTurnsRemaining).toBe(1);
+    expect(state.isTurnTimerPaused).toBe(false);
+    expect(state.turnStartedAt).not.toBeNull();
+    expect(state.opponentName).toBe('Beatriz');
+    expect(state.players.player.heroName).toBe('Enigma');
+    expect(state.players.player.heroImageUrl).toBe('https://example.com/enigma.webp');
+    expect(state.players.player.life).toBe(40);
+
+    store.declareDraw('agreed-draw');
+    state = useFabGameStore.getState();
+    expect(state.matchStatus).toBe('finished');
+    expect(state.winnerSeat).toBeNull();
+    expect(state.finishReason).toBe('agreed-draw');
   });
 });
