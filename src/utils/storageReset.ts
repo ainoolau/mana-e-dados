@@ -48,10 +48,12 @@ export function resetLocalUserData(): void {
       opponent: {
         ...createInitialPlayerState(20, DEFAULT_OPPONENT_HERO.name),
         heroImageUrl: DEFAULT_OPPONENT_HERO.imageUrl,
+        heroArtFallbacks: [...(DEFAULT_OPPONENT_HERO.fallbackUrls ?? [])],
       },
       player: {
         ...createInitialPlayerState(20, DEFAULT_PLAYER_HERO.name),
         heroImageUrl: DEFAULT_PLAYER_HERO.imageUrl,
+        heroArtFallbacks: [...(DEFAULT_PLAYER_HERO.fallbackUrls ?? [])],
       },
     },
     lifeHistory: [],

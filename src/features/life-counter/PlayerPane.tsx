@@ -1,6 +1,7 @@
 import { ArrowRightLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { ResilientHeroArt } from '../../components/ResilientHeroArt';
 import { getOvertimeBadgeLabel } from '../../domain/turnRules';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useFabGameStore } from '../../stores/useFabGameStore';
@@ -70,14 +71,13 @@ export function PlayerPane({
         rotated ? 'rotate-180' : 'rotate-0'
       } ${isActiveTurn ? 'ring-1 ring-inset ring-gold/45' : ''}`}
     >
-      {player.heroImageUrl && (
-        <img
-          src={player.heroImageUrl}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_20%] opacity-55 transition-opacity duration-500"
-        />
-      )}
+      <ResilientHeroArt
+        src={player.heroImageUrl}
+        fallbacks={player.heroArtFallbacks}
+        alt=""
+        ariaHidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_25%] opacity-65 transition-opacity duration-500"
+      />
 
       <div
         aria-hidden="true"

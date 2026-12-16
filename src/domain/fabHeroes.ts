@@ -1,4 +1,5 @@
 import type { FabCard } from '../types/fab';
+import { normalizeCardImageUrl } from '../utils/cardImage';
 
 export interface CuratedHero {
   id: string;
@@ -7,11 +8,16 @@ export interface CuratedHero {
   health: number;
   formatTag: 'CC' | 'Blitz';
   imageUrl: string;
+  fallbackUrls?: readonly string[];
   isFeatured?: boolean;
 }
 
 export function mapFabCardToHero(card: FabCard): CuratedHero {
   const isYoung = card.types.some((type) => type.toLowerCase() === 'young');
+  const artUrls = card.heroArtUrls && card.heroArtUrls.length > 0 ? card.heroArtUrls : [];
+  const primary = artUrls[0] ?? normalizeCardImageUrl(card.imageUrl) ?? '';
+  const fallbacks = artUrls.slice(1);
+
   return {
     id: card.id,
     name: card.name,
@@ -21,13 +27,15 @@ export function mapFabCardToHero(card: FabCard): CuratedHero {
       .join(' '),
     health: card.health ?? (isYoung ? 20 : 40),
     formatTag: isYoung ? 'Blitz' : 'CC',
-    imageUrl: card.imageUrl ?? '',
+    imageUrl: primary,
+    ...(fallbacks.length > 0 ? { fallbackUrls: fallbacks } : {}),
     isFeatured: card.name.toLowerCase().startsWith('aurora'),
   };
 }
 
 /**
- * Curated offline-ready Flesh and Blood heroes with official health values and card artwork.
+ * Curated offline-ready Flesh and Blood heroes with borderless full-art character banners
+ * and verified live LSS/Fabmaster card fallbacks.
  */
 export const CURATED_HEROES: readonly CuratedHero[] = [
   {
@@ -36,7 +44,22 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Elemental Runeblade',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/AUA001-RF.webp',
+    imageUrl: 'https://content.fabrary.net/hero-art/AUR001-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/AUA001-RF.webp',
+    ],
+    isFeatured: true,
+  },
+  {
+    id: 'aurora-legacy',
+    name: 'Aurora, Legacy of Tempest',
+    heroClass: 'Lightning Runeblade',
+    health: 40,
+    formatTag: 'CC',
+    imageUrl: 'https://content.fabrary.net/hero-art/OMN047-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN047.webp',
+    ],
     isFeatured: true,
   },
   {
@@ -45,7 +68,10 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Lightning Runeblade',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN048.webp',
+    imageUrl: 'https://content.fabrary.net/hero-art/OMN048-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OMN048.webp',
+    ],
     isFeatured: true,
   },
   {
@@ -54,7 +80,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Mystic Illusionist',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER114.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/MST025-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER114.png'],
   },
   {
     id: 'enigma-young',
@@ -62,7 +89,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Mystic Illusionist',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG001.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/MST026-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/2024-MST-ENG/EN/ENG001.png'],
   },
   {
     id: 'florian-adult',
@@ -70,7 +98,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Earth Runeblade',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER119.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/ROS001-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER119.png'],
   },
   {
     id: 'florian-young',
@@ -78,7 +107,10 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Earth Runeblade',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/FLR001-RF.webp',
+    imageUrl: 'https://content.fabrary.net/hero-art/ROS002-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/FLR001-RF.webp',
+    ],
   },
   {
     id: 'verdance-adult',
@@ -86,7 +118,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Earth Wizard',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER121.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/ROS013-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER121.png'],
   },
   {
     id: 'oscilio-adult',
@@ -94,7 +127,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Lightning Wizard',
     health: 36,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER122.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/ROS019-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER122.png'],
   },
   {
     id: 'oscilio-young',
@@ -102,7 +136,10 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Lightning Wizard',
     health: 18,
     formatTag: 'Blitz',
-    imageUrl: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/OSC001-RF.webp',
+    imageUrl: 'https://content.fabrary.net/hero-art/ROS020-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/OSC001-RF.webp',
+    ],
   },
   {
     id: 'dorinthea-adult',
@@ -110,7 +147,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Warrior',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/media/images/1HP138.width-450.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/1HP138-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/media/images/1HP138.width-450.png'],
   },
   {
     id: 'ira-adult',
@@ -118,7 +156,10 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Ninja',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/ASR001-RF.webp',
+    imageUrl: 'https://content.fabrary.net/hero-art/WIN040-og.webp',
+    fallbackUrls: [
+      'https://legendstory-production-s3-public.s3.amazonaws.com/media/cards/large/ASR001-RF.webp',
+    ],
   },
   {
     id: 'nuu-adult',
@@ -126,7 +167,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Mystic Assassin',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER113.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/MST001-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER113.png'],
   },
   {
     id: 'katsu-adult',
@@ -134,7 +176,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Ninja',
     health: 40,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/media/images/1HP086.width-450.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/1HP086-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/media/images/1HP086.width-450.png'],
   },
   {
     id: 'bravo-adult',
@@ -142,7 +185,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Guardian',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/media/images/1HP044.width-450.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/1HP044-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/media/images/1HP044.width-450.png'],
   },
   {
     id: 'kano-adult',
@@ -150,7 +194,8 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Wizard',
     health: 30,
     formatTag: 'CC',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/media/images/1HP301.width-450.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/1HP301-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/media/images/1HP301.width-450.png'],
   },
   {
     id: 'prism-young',
@@ -158,9 +203,10 @@ export const CURATED_HEROES: readonly CuratedHero[] = [
     heroClass: 'Light Illusionist',
     health: 20,
     formatTag: 'Blitz',
-    imageUrl: 'https://storage.googleapis.com/fabmaster/cardfaces/promos/HER034.png',
+    imageUrl: 'https://content.fabrary.net/hero-art/MON002-og.webp',
+    fallbackUrls: ['https://storage.googleapis.com/fabmaster/cardfaces/promos/HER034.png'],
   },
 ] as const;
 
 export const DEFAULT_PLAYER_HERO: CuratedHero = CURATED_HEROES[0] as CuratedHero;
-export const DEFAULT_OPPONENT_HERO: CuratedHero = CURATED_HEROES[2] as CuratedHero;
+export const DEFAULT_OPPONENT_HERO: CuratedHero = CURATED_HEROES[3] as CuratedHero;

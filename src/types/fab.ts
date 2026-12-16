@@ -18,6 +18,7 @@ export interface PlayerTableState {
   turnDamage: number;
   heroName?: string;
   heroImageUrl?: string;
+  heroArtFallbacks?: string[];
 }
 
 export interface LifeHistoryEntry {
@@ -51,6 +52,7 @@ export interface FabCard {
   rulesText: string;
   legalities: CardLegality[];
   imageUrl?: string;
+  heroArtUrls?: string[];
   tcgplayerUrl?: string;
 }
 

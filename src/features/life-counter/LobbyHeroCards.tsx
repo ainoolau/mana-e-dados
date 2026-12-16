@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react';
+import { ResilientHeroArt } from '../../components/ResilientHeroArt';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { PlayerTableState } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
@@ -49,17 +50,17 @@ export function LobbyHeroCards({
             key={seat}
             className="flex min-w-0 items-center gap-2.5 rounded-xl border border-cashmere/10 bg-obsidian/65 p-2"
           >
-            {state.heroImageUrl ? (
-              <img
-                src={state.heroImageUrl}
-                alt={state.heroName || label}
-                className="h-12 w-10 shrink-0 rounded-lg border border-cashmere/15 object-cover object-[50%_20%]"
-              />
-            ) : (
-              <div className="flex h-12 w-10 shrink-0 items-center justify-center rounded-lg border border-cashmere/15 bg-elevated text-gold">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-              </div>
-            )}
+            <ResilientHeroArt
+              src={state.heroImageUrl}
+              fallbacks={state.heroArtFallbacks}
+              alt={state.heroName || label}
+              className="h-12 w-12 shrink-0 rounded-lg border border-cashmere/15 object-cover object-[50%_25%]"
+              fallbackSlot={
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-cashmere/15 bg-elevated text-gold">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </div>
+              }
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-semibold text-gold uppercase">{label}</p>
               <p className="truncate font-display text-xs font-semibold text-cashmere">

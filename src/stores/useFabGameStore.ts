@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEFAULT_OPPONENT_HERO, DEFAULT_PLAYER_HERO } from '../domain/fabHeroes';
+import { CURATED_HEROES, DEFAULT_OPPONENT_HERO, DEFAULT_PLAYER_HERO } from '../domain/fabHeroes';
+import { normalizeCardImageUrl } from '../utils/cardImage';
 import {
   applyActionPointsDelta,
   applyFloatingPitchDelta,
@@ -30,6 +31,7 @@ import type {
 export interface HeroSelectionInput {
   name: string;
   imageUrl?: string;
+  artFallbacks?: string[];
   health?: number | null;
   applyHealth?: boolean;
 }
@@ -151,14 +153,20 @@ function buildInitialPlayers(
         startingLife,
         existing?.opponent.heroName ?? DEFAULT_OPPONENT_HERO.name,
       ),
-      heroImageUrl: existing?.opponent.heroImageUrl ?? DEFAULT_OPPONENT_HERO.imageUrl,
+      heroImageUrl:
+        normalizeCardImageUrl(existing?.opponent.heroImageUrl) ?? DEFAULT_OPPONENT_HERO.imageUrl,
+      heroArtFallbacks:
+        existing?.opponent.heroArtFallbacks ?? [...(DEFAULT_OPPONENT_HERO.fallbackUrls ?? [])],
     },
     player: {
       ...createInitialPlayerState(
         startingLife,
         existing?.player.heroName ?? DEFAULT_PLAYER_HERO.name,
       ),
-      heroImageUrl: existing?.player.heroImageUrl ?? DEFAULT_PLAYER_HERO.imageUrl,
+      heroImageUrl:
+        normalizeCardImageUrl(existing?.player.heroImageUrl) ?? DEFAULT_PLAYER_HERO.imageUrl,
+      heroArtFallbacks:
+        existing?.player.heroArtFallbacks ?? [...(DEFAULT_PLAYER_HERO.fallbackUrls ?? [])],
     },
   };
 }
@@ -410,7 +418,8 @@ export const useFabGameStore = create<FabGameState>()(
               [seat]: {
                 ...current,
                 heroName: hero.name.trim() || undefined,
-                heroImageUrl: hero.imageUrl,
+                heroImageUrl: normalizeCardImageUrl(hero.imageUrl),
+                heroArtFallbacks: hero.artFallbacks?.map((u) => normalizeCardImageUrl(u) ?? u),
                 startingLife: validHealth ?? current.startingLife,
                 life: validHealth ?? current.life,
               },
@@ -642,9 +651,37 @@ export const useFabGameStore = create<FabGameState>()(
             }))
           : currentState.lifeHistory;
 
+        const upgradeSeatArt = (seat: PlayerTableState): PlayerTableState => {
+          const normalizedUrl = normalizeCardImageUrl(seat.heroImageUrl);
+          if (normalizedUrl && normalizedUrl.includes('content.fabrary.net/hero-art/')) {
+            return { ...seat, heroImageUrl: normalizedUrl };
+          }
+          const matchedCurated = seat.heroName
+            ? CURATED_HEROES.find(
+                (h) => h.name.toLowerCase() === seat.heroName?.trim().toLowerCase(),
+              )
+            : undefined;
+          if (matchedCurated) {
+            return {
+              ...seat,
+              heroImageUrl: matchedCurated.imageUrl,
+              heroArtFallbacks: [...(matchedCurated.fallbackUrls ?? [])],
+            };
+          }
+          return { ...seat, heroImageUrl: normalizedUrl };
+        };
+
+        const safePlayers = persisted.players
+          ? {
+              opponent: upgradeSeatArt(persisted.players.opponent ?? currentState.players.opponent),
+              player: upgradeSeatArt(persisted.players.player ?? currentState.players.player),
+            }
+          : currentState.players;
+
         return {
           ...currentState,
           ...persisted,
+          players: safePlayers,
           matchStatus: safeMatchStatus,
           winnerSeat: safeWinnerSeat,
           finishReason: safeFinishReason,
