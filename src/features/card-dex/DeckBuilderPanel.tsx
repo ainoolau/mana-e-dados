@@ -1,6 +1,10 @@
 import { Shield, UserMinus } from 'lucide-react';
+import { useMemo } from 'react';
+import { getCardCollectionKey } from '../../domain/collectionMath';
 import { countSectionCards, getDeckFormatLimits } from '../../domain/deckMath';
+import { buildOwnedCountMap, useCollectionStore } from '../../stores/useCollectionStore';
 import { useDeckStore } from '../../stores/useDeckStore';
+import { DeckMissingPanel } from './DeckMissingPanel';
 import { DeckSectionList } from './DeckSectionList';
 import { DeckToolbar } from './DeckToolbar';
 import { PitchCurveBar } from './PitchCurveBar';
@@ -10,7 +14,7 @@ interface DeckBuilderPanelProps {
 }
 
 /**
- * Local Flesh and Blood deck builder displaying Hero, Weapon/Equipment (<=11), Main Deck, and Pitch curve.
+ * Local Flesh and Blood deck builder with Hero, Equipment, Main Deck, Sideboard, and missing cards tracker.
  */
 export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
   const decks = useDeckStore((state) => state.decks);
@@ -22,6 +26,11 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
   const deleteDeck = useDeckStore((state) => state.deleteDeck);
   const setDeckHero = useDeckStore((state) => state.setDeckHero);
   const adjustCardQuantity = useDeckStore((state) => state.adjustCardQuantity);
+  const moveCardSection = useDeckStore((state) => state.moveCardSection);
+
+  const collectionItems = useCollectionStore((state) => state.items);
+  const adjustOwnedQuantity = useCollectionStore((state) => state.adjustOwnedQuantity);
+  const ownedByKey = useMemo(() => buildOwnedCountMap(collectionItems), [collectionItems]);
 
   const activeDeck = decks.find((deck) => deck.id === activeDeckId) ?? decks[0] ?? null;
 
@@ -43,8 +52,8 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
             Nenhum deck criado ainda
           </p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Crie um deck Classic Constructed (60+) ou Blitz (40+) para montar Hero, Equipamentos
-            e acompanhar a curva de Pitch.
+            Crie um deck Classic Constructed (60+) ou Blitz (40+) para montar Herói, Equipamentos,
+            Main Deck, Sideboard e acompanhar cartas faltantes.
           </p>
           <button
             type="button"
@@ -59,8 +68,13 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
   }
 
   const limits = getDeckFormatLimits(activeDeck.format);
+  const sideboard = activeDeck.sideboard ?? [];
   const equipmentCount = countSectionCards(activeDeck.equipment);
   const mainDeckCount = countSectionCards(activeDeck.mainDeck);
+  const sideboardCount = countSectionCards(sideboard);
+  const heroOwned = activeDeck.hero
+    ? (ownedByKey[getCardCollectionKey(activeDeck.hero)] ?? 0) >= 1
+    : false;
 
   return (
     <div className="flex flex-col gap-4">
@@ -76,11 +90,15 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
 
       <PitchCurveBar deck={activeDeck} />
 
+      <DeckMissingPanel
+        deck={activeDeck}
+        ownedByKey={ownedByKey}
+        onMarkOwned={(card, qty) => adjustOwnedQuantity(card, qty)}
+      />
+
       <section className="flex flex-col gap-2 rounded-xl border border-cashmere/10 bg-slate p-4 shadow-tactile">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-display text-sm font-semibold tracking-tight text-cashmere">
-            Herói
-          </h3>
+          <h3 className="font-display text-sm font-semibold tracking-tight text-cashmere">Herói</h3>
           <span className="text-xs font-medium text-muted tabular-nums">
             {activeDeck.hero ? '1 / 1' : '0 / 1'}
           </span>
@@ -91,12 +109,22 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
             <div className="flex min-w-0 items-center gap-2">
               <Shield className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-cashmere">
-                  {activeDeck.hero.name}
-                </p>
+                <p className="truncate text-sm font-semibold text-cashmere">{activeDeck.hero.name}</p>
                 <p className="truncate text-xs text-muted">
                   {[...activeDeck.hero.classes, ...activeDeck.hero.types].join(' · ')}
                 </p>
+                <button
+                  type="button"
+                  disabled={heroOwned}
+                  onClick={() => activeDeck.hero && adjustOwnedQuantity(activeDeck.hero, 1)}
+                  className={`mt-1 inline-flex min-h-7 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums ${
+                    heroOwned
+                      ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal'
+                      : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow'
+                  }`}
+                >
+                  {heroOwned ? 'Tenho 1/1' : 'Tenho 0/1'}
+                </button>
               </div>
             </div>
             <button
@@ -126,11 +154,11 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
         title="Armas e Equipamentos"
         subtitle={`${equipmentCount} / ${limits.maxEquipment}`}
         entries={activeDeck.equipment}
-        emptyMessage="Adicione armas e equipamentos pela aba Buscar Cartas (máx. 11)."
+        emptyMessage="Adicione armas e equipamentos pela aba Buscar (máx. 11)."
         disableIncrement={equipmentCount >= limits.maxEquipment}
-        onAdjust={(cardId, delta) =>
-          adjustCardQuantity(activeDeck.id, 'equipment', cardId, delta)
-        }
+        ownedByKey={ownedByKey}
+        onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'equipment', cardId, delta)}
+        onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
       />
 
       <DeckSectionList
@@ -139,9 +167,23 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
         entries={activeDeck.mainDeck}
         emptyMessage="Adicione cartas de ação, ataque, defesa ou instante pela busca."
         maxCopiesPerCard={limits.maxCopiesPerCard}
-        onAdjust={(cardId, delta) =>
-          adjustCardQuantity(activeDeck.id, 'mainDeck', cardId, delta)
-        }
+        ownedByKey={ownedByKey}
+        moveLabel="Side"
+        onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'mainDeck', cardId, delta)}
+        onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
+        onMoveCard={(cardId) => moveCardSection(activeDeck.id, 'mainDeck', 'sideboard', cardId)}
+      />
+
+      <DeckSectionList
+        title="Sideboard / Inventário"
+        subtitle={`${sideboardCount} cartas`}
+        entries={sideboard}
+        emptyMessage="Use o botão '+ Side' na busca ou 'Side' no Main Deck para guardar opções de sideboard."
+        ownedByKey={ownedByKey}
+        moveLabel="Main"
+        onAdjust={(cardId, delta) => adjustCardQuantity(activeDeck.id, 'sideboard', cardId, delta)}
+        onIncrementOwned={(card) => adjustOwnedQuantity(card, 1)}
+        onMoveCard={(cardId) => moveCardSection(activeDeck.id, 'sideboard', 'mainDeck', cardId)}
       />
     </div>
   );

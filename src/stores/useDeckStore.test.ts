@@ -114,4 +114,71 @@ describe('useDeckStore', () => {
     store.adjustCardQuantity(deckId, 'mainDeck', 'scar-red', -1);
     expect(useDeckStore.getState().decks[0]?.mainDeck).toHaveLength(0);
   });
+
+  it('initializes sideboard, supports adding/adjusting sideboard cards, and duplicates sideboard', () => {
+    const store = useDeckStore.getState();
+    const deckId = store.createDeck('Sideboard Test', 'cc');
+    expect(useDeckStore.getState().decks[0]?.sideboard).toEqual([]);
+
+    const oasisCard = makeCard({ id: 'oasis-respite', name: 'Oasis Respite', pitch: 1 });
+    store.addCardToDeck(deckId, oasisCard, 'sideboard');
+    store.addCardToDeck(deckId, oasisCard, 'sideboard');
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(2);
+
+    store.adjustCardQuantity(deckId, 'sideboard', 'oasis-respite', -1);
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(1);
+
+    const copyId = store.duplicateDeck(deckId);
+    expect(copyId).not.toBeNull();
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(1);
+  });
+
+  it('moves 1 copy between mainDeck and sideboard cleanly', () => {
+    const store = useDeckStore.getState();
+    const deckId = store.createDeck('Move Test', 'cc');
+    const sinkBelow = makeCard({ id: 'sink-red', name: 'Sink Below', pitch: 1 });
+
+    store.addCardToDeck(deckId, sinkBelow, 'mainDeck');
+    store.addCardToDeck(deckId, sinkBelow, 'mainDeck');
+
+    store.moveCardSection(deckId, 'mainDeck', 'sideboard', 'sink-red');
+    expect(useDeckStore.getState().decks[0]?.mainDeck[0]?.quantity).toBe(1);
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(1);
+
+    store.moveCardSection(deckId, 'mainDeck', 'sideboard', 'sink-red');
+    expect(useDeckStore.getState().decks[0]?.mainDeck).toHaveLength(0);
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(2);
+
+    store.moveCardSection(deckId, 'sideboard', 'mainDeck', 'sink-red');
+    expect(useDeckStore.getState().decks[0]?.mainDeck[0]?.quantity).toBe(1);
+    expect(useDeckStore.getState().decks[0]?.sideboard[0]?.quantity).toBe(1);
+  });
+
+  it('hydrates legacy localStorage decks missing sideboard with sideboard: []', async () => {
+    const legacyPayload = {
+      state: {
+        activeDeckId: 'legacy-1',
+        decks: [
+          {
+            id: 'legacy-1',
+            name: 'Legacy Bravo',
+            format: 'cc',
+            hero: null,
+            equipment: [],
+            mainDeck: [],
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      },
+      version: 0,
+    };
+
+    localStorage.setItem(DECKS_STORAGE_KEY, JSON.stringify(legacyPayload));
+    await useDeckStore.persist.rehydrate();
+
+    const hydrated = useDeckStore.getState().decks[0];
+    expect(hydrated?.id).toBe('legacy-1');
+    expect(hydrated?.sideboard).toEqual([]);
+  });
 });

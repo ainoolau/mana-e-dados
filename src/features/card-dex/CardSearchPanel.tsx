@@ -1,20 +1,23 @@
-import { ChevronDown, Database, Loader2, WifiOff } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { getCardCollectionKey } from '../../domain/collectionMath';
 import { type CardSearchQuery, searchCards } from '../../services/goAgainApi';
-import type { CardLegality, FabCard, FabDeck, PitchValue } from '../../types/fab';
+import { useCollectionStore } from '../../stores/useCollectionStore';
+import type { CardLegality, DeckSection, FabCard, FabDeck, PitchValue } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { CardListItem } from './CardListItem';
 import { CardSearchFilters } from './CardSearchFilters';
+import { CardSearchStatus } from './CardSearchStatus';
 
 interface CardSearchPanelProps {
   activeDeck: FabDeck | null;
-  onAddToDeck: (card: FabCard) => void;
+  onAddToDeck: (card: FabCard, section?: DeckSection) => void;
 }
 
 const PAGE_SIZE = 50;
 
 /**
- * Full-catalog Flesh and Blood card search with pagination, type/talent filters, and IndexedDB fallback.
+ * Full-catalog Flesh and Blood card search with pagination, type/talent filters, and collection tracking.
  */
 export function CardSearchPanel({ activeDeck, onAddToDeck }: CardSearchPanelProps) {
   const [name, setName] = useState('');
@@ -29,6 +32,9 @@ export function CardSearchPanel({ activeDeck, onAddToDeck }: CardSearchPanelProp
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusFlags, setStatusFlags] = useState({ fromCache: false, offlineFallback: false });
+
+  const collectionItems = useCollectionStore((state) => state.items);
+  const adjustOwnedQuantity = useCollectionStore((state) => state.adjustOwnedQuantity);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -105,71 +111,30 @@ export function CardSearchPanel({ activeDeck, onAddToDeck }: CardSearchPanelProp
         onSubmit={handleSubmit}
       />
 
-      {!isLoading && totalCards > 0 && (
-        <div className="flex items-center justify-between px-1 text-xs text-muted tabular-nums">
-          <span>
-            Exibindo <strong className="text-cashmere">{cards.length}</strong> de{' '}
-            <strong className="text-gold">{totalCards.toLocaleString('pt-BR')}</strong> cartas
-            oficiais
-          </span>
-          {statusFlags.fromCache && <span className="text-pitch-yellow">Cache local</span>}
-        </div>
-      )}
-
-      {statusFlags.offlineFallback && statusFlags.fromCache && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-pitch-yellow/40 bg-pitch-yellow/10 px-3 py-2 text-xs text-cashmere"
-        >
-          <Database className="h-4 w-4 shrink-0 text-pitch-yellow" aria-hidden="true" />
-          <span>Exibindo cartas salvas localmente para uso sem internet.</span>
-        </div>
-      )}
-
-      {statusFlags.offlineFallback && !statusFlags.fromCache && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-pitch-red/40 bg-pitch-red/10 px-3 py-2 text-xs text-cashmere"
-        >
-          <WifiOff className="h-4 w-4 shrink-0 text-pitch-red" aria-hidden="true" />
-          <span>Sem conexão no momento e sem cartas salvas para essa consulta.</span>
-        </div>
-      )}
-
-      {isLoading && (
-        <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
-          <Loader2 className="h-5 w-5 animate-spin text-gold" aria-hidden="true" />
-          <span>Consultando cartas...</span>
-        </div>
-      )}
-
-      {!isLoading && errorMessage && (
-        <div className="rounded-2xl border border-pitch-red/40 bg-slate p-4 text-center text-sm text-cashmere">
-          {errorMessage}
-        </div>
-      )}
-
-      {!isLoading && !errorMessage && cards.length === 0 && (
-        <div className="rounded-2xl border border-cashmere/10 bg-slate p-6 text-center">
-          <p className="font-display text-base font-semibold text-cashmere">
-            Nenhuma carta encontrada
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            Ajuste o nome ou os filtros de tipo, classe, pitch e formato.
-          </p>
-        </div>
-      )}
+      <CardSearchStatus
+        isLoading={isLoading}
+        errorMessage={errorMessage}
+        cardsCount={cards.length}
+        totalCards={totalCards}
+        fromCache={statusFlags.fromCache}
+        offlineFallback={statusFlags.offlineFallback}
+      />
 
       {!isLoading && cards.length > 0 && (
         <div className="flex flex-col gap-3">
-          {cards.map((card) => (
-            <CardListItem
-              key={card.id}
-              card={card}
-              activeDeck={activeDeck}
-              onAddToDeck={onAddToDeck}
-            />
-          ))}
+          {cards.map((card) => {
+            const ownedQuantity = collectionItems[getCardCollectionKey(card)]?.ownedQuantity ?? 0;
+            return (
+              <CardListItem
+                key={card.id}
+                card={card}
+                activeDeck={activeDeck}
+                ownedQuantity={ownedQuantity}
+                onAddToDeck={onAddToDeck}
+                onAdjustOwned={adjustOwnedQuantity}
+              />
+            );
+          })}
 
           {hasMore && (
             <button

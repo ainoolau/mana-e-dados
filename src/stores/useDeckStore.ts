@@ -2,11 +2,10 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   countSectionCards,
-  type DeckSection,
   getDeckFormatLimits,
   inferCardDeckSection,
 } from '../domain/deckMath';
-import type { DeckCardEntry, FabCard, FabDeck } from '../types/fab';
+import type { DeckCardEntry, DeckSection, FabCard, FabDeck } from '../types/fab';
 
 export const DECKS_STORAGE_KEY = 'mana-e-dados-decks-v1';
 
@@ -27,9 +26,15 @@ export interface DeckStoreState {
   addCardToDeck: (deckId: string, card: FabCard, section?: DeckSection) => void;
   adjustCardQuantity: (
     deckId: string,
-    section: 'equipment' | 'mainDeck',
+    section: 'equipment' | 'mainDeck' | 'sideboard',
     cardId: string,
     delta: number,
+  ) => void;
+  moveCardSection: (
+    deckId: string,
+    from: 'mainDeck' | 'sideboard',
+    to: 'mainDeck' | 'sideboard',
+    cardId: string,
   ) => void;
 }
 
@@ -78,6 +83,7 @@ export const useDeckStore = create<DeckStoreState>()(
           hero: null,
           equipment: [],
           mainDeck: [],
+          sideboard: [],
           createdAt: now,
           updatedAt: now,
         };
@@ -134,6 +140,9 @@ export const useDeckStore = create<DeckStoreState>()(
           hero: cloneCard(source.hero),
           equipment: cloneEntries(source.equipment),
           mainDeck: cloneEntries(source.mainDeck),
+          sideboard: cloneEntries(source.sideboard ?? []),
+          ...(source.sourceUrl ? { sourceUrl: source.sourceUrl } : {}),
+          ...(source.guideNotes ? { guideNotes: source.guideNotes } : {}),
           createdAt: now,
           updatedAt: now,
         };
@@ -187,7 +196,7 @@ export const useDeckStore = create<DeckStoreState>()(
               }
             }
 
-            const existingEntries = deck[targetSection];
+            const existingEntries = deck[targetSection] ?? [];
             const existingIndex = existingEntries.findIndex(
               (entry) => entry.card.id === card.id,
             );
@@ -218,7 +227,7 @@ export const useDeckStore = create<DeckStoreState>()(
           decks: state.decks.map((deck) => {
             if (deck.id !== deckId) return deck;
 
-            const currentEntries = deck[section];
+            const currentEntries = deck[section] ?? [];
             let effectiveDelta = delta;
 
             if (section === 'equipment' && delta > 0) {
@@ -247,10 +256,68 @@ export const useDeckStore = create<DeckStoreState>()(
           }),
         }));
       },
+
+      moveCardSection: (deckId, from, to, cardId) => {
+        if (from === to) return;
+        const now = new Date().toISOString();
+
+        set((state) => ({
+          decks: state.decks.map((deck) => {
+            if (deck.id !== deckId) return deck;
+
+            const sourceEntries = deck[from] ?? [];
+            const sourceEntry = sourceEntries.find((entry) => entry.card.id === cardId);
+            if (!sourceEntry || sourceEntry.quantity <= 0) {
+              return deck;
+            }
+
+            const nextSource = sourceEntries
+              .map((entry) =>
+                entry.card.id === cardId ? { ...entry, quantity: entry.quantity - 1 } : entry,
+              )
+              .filter((entry) => entry.quantity > 0);
+
+            const targetEntries = deck[to] ?? [];
+            const hasInTarget = targetEntries.some((entry) => entry.card.id === cardId);
+            const nextTarget = hasInTarget
+              ? targetEntries.map((entry) =>
+                  entry.card.id === cardId ? { ...entry, quantity: entry.quantity + 1 } : entry,
+                )
+              : [...targetEntries, { card: cloneCard(sourceEntry.card) ?? sourceEntry.card, quantity: 1 }];
+
+            return {
+              ...deck,
+              [from]: nextSource,
+              [to]: nextTarget,
+              updatedAt: now,
+            };
+          }),
+        }));
+      },
     }),
     {
       name: DECKS_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
+      merge: (persistedState, currentState) => {
+        if (typeof persistedState !== 'object' || persistedState === null) {
+          return currentState;
+        }
+
+        const persisted = persistedState as Partial<DeckStoreState>;
+        const rawDecks = Array.isArray(persisted.decks) ? persisted.decks : currentState.decks;
+        const normalizedDecks = rawDecks.map((deck) => ({
+          ...deck,
+          equipment: Array.isArray(deck.equipment) ? deck.equipment : [],
+          mainDeck: Array.isArray(deck.mainDeck) ? deck.mainDeck : [],
+          sideboard: Array.isArray(deck.sideboard) ? deck.sideboard : [],
+        }));
+
+        return {
+          ...currentState,
+          ...persisted,
+          decks: normalizedDecks,
+        };
+      },
     },
   ),
 );

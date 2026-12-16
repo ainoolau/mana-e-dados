@@ -1,4 +1,6 @@
-import type { DeckCardEntry, FabCard, FabDeck } from '../types/fab';
+import type { DeckCardEntry, DeckSection, FabCard, FabDeck } from '../types/fab';
+
+export type { DeckSection };
 
 export interface PitchCurve {
   pitch1: number;
@@ -21,11 +23,11 @@ export interface DeckValidationResult {
   maxEquipment: number;
   mainDeckCount: number;
   minMainDeck: number;
+  sideboardCount: number;
+  totalDeckCards: number;
   overCopyLimitCards: string[];
   warnings: string[];
 }
-
-export type DeckSection = 'hero' | 'equipment' | 'mainDeck';
 
 const EQUIPMENT_TYPE_KEYWORDS = new Set([
   'weapon',
@@ -132,6 +134,10 @@ export function validateDeck(deck: FabDeck): DeckValidationResult {
   const hasHero = deck.hero !== null;
   const equipmentCount = countSectionCards(deck.equipment);
   const mainDeckCount = countSectionCards(deck.mainDeck);
+  const sideboard = deck.sideboard ?? [];
+  const sideboardCount = countSectionCards(sideboard);
+  const totalDeckCards = (hasHero ? 1 : 0) + equipmentCount + mainDeckCount + sideboardCount;
+  const ccCardPoolCount = equipmentCount + mainDeckCount + sideboardCount;
 
   const copiesByCardIdentity = new Map<string, { name: string; total: number }>();
 
@@ -176,6 +182,11 @@ export function validateDeck(deck: FabDeck): DeckValidationResult {
       `Limite de ${limits.maxCopiesPerCard} cópias excedido em: ${overCopyLimitCards.join(', ')}.`,
     );
   }
+  if (deck.format === 'cc' && ccCardPoolCount > 80) {
+    warnings.push(
+      `Aviso: o pool em CC ultrapassa 80 cartas (${ccCardPoolCount}/80, exceto Herói).`,
+    );
+  }
 
   const isValid =
     hasHero &&
@@ -190,6 +201,8 @@ export function validateDeck(deck: FabDeck): DeckValidationResult {
     maxEquipment: limits.maxEquipment,
     mainDeckCount,
     minMainDeck: limits.minMainDeck,
+    sideboardCount,
+    totalDeckCards,
     overCopyLimitCards,
     warnings,
   };

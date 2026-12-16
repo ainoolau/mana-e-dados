@@ -41,6 +41,7 @@ function createDeck(overrides: Partial<FabDeck> = {}): FabDeck {
           }),
     equipment: overrides.equipment ?? [],
     mainDeck: overrides.mainDeck ?? [],
+    sideboard: overrides.sideboard ?? [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -176,5 +177,62 @@ describe('deckMath', () => {
     const result = validateDeck(deck);
     expect(result.isValid).toBe(false);
     expect(result.overCopyLimitCards).toEqual(['Sink Below']);
+  });
+
+  it('computes sideboardCount, totalDeckCards, and handles missing sideboard defensively', () => {
+    const legacyDeck = {
+      ...createDeck({
+        format: 'cc',
+        equipment: [
+          {
+            card: createCard({ id: 'eq-1', name: 'Anothos', pitch: null, types: ['Weapon'] }),
+            quantity: 1,
+          },
+        ],
+        mainDeck: buildMainDeckEntries(60, 3),
+      }),
+    } as Partial<FabDeck> as FabDeck;
+    delete (legacyDeck as { sideboard?: DeckCardEntry[] }).sideboard;
+
+    const legacyResult = validateDeck(legacyDeck);
+    expect(legacyResult.sideboardCount).toBe(0);
+    expect(legacyResult.totalDeckCards).toBe(62);
+
+    const deckWithSideboard = createDeck({
+      format: 'cc',
+      equipment: [
+        {
+          card: createCard({ id: 'eq-1', name: 'Anothos', pitch: null, types: ['Weapon'] }),
+          quantity: 1,
+        },
+      ],
+      mainDeck: buildMainDeckEntries(60, 3),
+      sideboard: buildMainDeckEntries(12, 3),
+    });
+
+    const withSideResult = validateDeck(deckWithSideboard);
+    expect(withSideResult.sideboardCount).toBe(12);
+    expect(withSideResult.totalDeckCards).toBe(74);
+    expect(withSideResult.warnings).toEqual([]);
+  });
+
+  it('adds an informative warning when CC card pool (excluding hero) exceeds 80 cards', () => {
+    const deck = createDeck({
+      format: 'cc',
+      equipment: [
+        {
+          card: createCard({ id: 'eq-1', name: 'Anothos', pitch: null, types: ['Weapon'] }),
+          quantity: 4,
+        },
+      ],
+      mainDeck: buildMainDeckEntries(65, 3),
+      sideboard: buildMainDeckEntries(12, 3),
+    });
+
+    const result = validateDeck(deck);
+    expect(result.isValid).toBe(true);
+    expect(result.totalDeckCards).toBe(82);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toContain('81/80');
   });
 });

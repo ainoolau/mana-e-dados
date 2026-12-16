@@ -55,6 +55,14 @@ export interface DeckCardEntry {
   quantity: number;
 }
 
+export type DeckSection = 'hero' | 'equipment' | 'mainDeck' | 'sideboard';
+
+export interface CollectionItem {
+  card: FabCard;
+  ownedQuantity: number;
+  updatedAt: string;
+}
+
 export interface FabDeck {
   id: string;
   name: string;
@@ -62,6 +70,9 @@ export interface FabDeck {
   hero: FabCard | null;
   equipment: DeckCardEntry[];
   mainDeck: DeckCardEntry[];
+  sideboard: DeckCardEntry[];
+  sourceUrl?: string;
+  guideNotes?: string;
   createdAt: string;
   updatedAt: string;
 }

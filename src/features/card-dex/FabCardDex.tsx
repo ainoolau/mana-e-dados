@@ -1,51 +1,55 @@
-import { Layers, Search } from 'lucide-react';
+import { BookOpen, Layers, Search } from 'lucide-react';
 import { useState } from 'react';
+import { useCollectionStore } from '../../stores/useCollectionStore';
 import { useDeckStore } from '../../stores/useDeckStore';
-import type { FabCard } from '../../types/fab';
+import type { DeckSection, FabCard } from '../../types/fab';
 import { CardSearchPanel } from './CardSearchPanel';
+import { CollectionPanel } from './CollectionPanel';
 import { DeckBuilderPanel } from './DeckBuilderPanel';
 
-type CardDexMode = 'search' | 'decks';
+type CardDexMode = 'search' | 'decks' | 'collection';
 
 /**
- * Coordinates offline-cached card lookup (GoAgain API) and local Flesh and Blood deck building.
+ * Coordinates card lookup (GoAgain API), local Flesh and Blood deck building, and personal collection tracking.
  */
 export function FabCardDex() {
   const [mode, setMode] = useState<CardDexMode>('search');
   const decks = useDeckStore((state) => state.decks);
   const activeDeckId = useDeckStore((state) => state.activeDeckId);
   const addCardToDeck = useDeckStore((state) => state.addCardToDeck);
+  const collectionCount = useCollectionStore((state) => Object.keys(state.items).length);
 
   const activeDeck = decks.find((deck) => deck.id === activeDeckId) ?? decks[0] ?? null;
 
-  const handleAddToDeck = (card: FabCard) => {
+  const handleAddToDeck = (card: FabCard, section?: DeckSection) => {
     if (!activeDeck) return;
-    addCardToDeck(activeDeck.id, card);
+    addCardToDeck(activeDeck.id, card, section);
   };
+
+  const tabClass = (active: boolean) =>
+    `flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-colors duration-100 touch-manipulation sm:text-sm ${
+      active ? 'bg-elevated text-gold shadow-tactile' : 'text-muted hover:text-cashmere'
+    }`;
 
   return (
     <section
-      aria-label="Cartas e Decks de Flesh and Blood"
+      aria-label="Cartas, Decks e Coleção de Flesh and Blood"
       className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-4"
     >
       <div
         role="tablist"
-        aria-label="Alternar entre busca de cartas e meus decks"
-        className="grid grid-cols-2 gap-2 rounded-xl border border-cashmere/10 bg-slate p-1 shadow-tactile"
+        aria-label="Alternar entre buscar cartas, meus decks e coleção"
+        className="grid grid-cols-3 gap-1.5 rounded-xl border border-cashmere/10 bg-slate p-1 shadow-tactile"
       >
         <button
           type="button"
           role="tab"
           aria-selected={mode === 'search'}
           onClick={() => setMode('search')}
-          className={`flex min-h-12 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-100 touch-manipulation ${
-            mode === 'search'
-              ? 'bg-elevated text-gold shadow-tactile'
-              : 'text-muted hover:text-cashmere'
-          }`}
+          className={tabClass(mode === 'search')}
         >
-          <Search className="h-4 w-4" aria-hidden="true" />
-          <span>Buscar Cartas</span>
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Buscar</span>
         </button>
 
         <button
@@ -53,14 +57,21 @@ export function FabCardDex() {
           role="tab"
           aria-selected={mode === 'decks'}
           onClick={() => setMode('decks')}
-          className={`flex min-h-12 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors duration-100 touch-manipulation ${
-            mode === 'decks'
-              ? 'bg-elevated text-gold shadow-tactile'
-              : 'text-muted hover:text-cashmere'
-          }`}
+          className={tabClass(mode === 'decks')}
         >
-          <Layers className="h-4 w-4" aria-hidden="true" />
-          <span>Meus Decks ({decks.length})</span>
+          <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Meus Decks ({decks.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'collection'}
+          onClick={() => setMode('collection')}
+          className={tabClass(mode === 'collection')}
+        >
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Coleção ({collectionCount})</span>
         </button>
       </div>
 
@@ -86,11 +97,11 @@ export function FabCardDex() {
         </div>
       )}
 
-      {mode === 'search' ? (
+      {mode === 'search' && (
         <CardSearchPanel activeDeck={activeDeck} onAddToDeck={handleAddToDeck} />
-      ) : (
-        <DeckBuilderPanel onGoToSearch={() => setMode('search')} />
       )}
+      {mode === 'decks' && <DeckBuilderPanel onGoToSearch={() => setMode('search')} />}
+      {mode === 'collection' && <CollectionPanel onGoToSearch={() => setMode('search')} />}
     </section>
   );
 }
