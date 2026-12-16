@@ -84,7 +84,9 @@ export function DeckSectionList({
                             className={`inline-flex min-h-8 items-center overflow-hidden rounded-md border text-[11px] font-semibold tabular-nums ${
                               hasAllCopies
                                 ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal'
-                                : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow'
+                                : ownedCount > 0
+                                  ? 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow'
+                                  : 'border-cashmere/15 bg-obsidian/70 text-muted'
                             }`}
                           >
                             <button
@@ -100,7 +102,11 @@ export function DeckSectionList({
                               −
                             </button>
                             <span className="px-1.5">
-                              Tenho {Math.min(ownedCount, quantity)}/{quantity}
+                              {hasAllCopies
+                                ? `✓ Tenho ${quantity}/${quantity}`
+                                : ownedCount > 0
+                                  ? `Tenho ${ownedCount}/${quantity}`
+                                  : `Faltam ${quantity}x`}
                             </span>
                             <button
                               type="button"

@@ -28,7 +28,91 @@ describe('api/card-prices POST handler', () => {
     expect(body.ok).toBe(false);
   });
 
-  it('returns configured: false gracefully when JUSTTCG_API_KEY is absent', async () => {
+  it('fetches keyless TCGplayer prices via GoAgain + TCGCSV (including product-name fallback) and caches for 24h', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url.endsWith('/62/groups')) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              { groupId: 23540, name: 'Rosetta', abbreviation: 'ROS' },
+              { groupId: 24416, name: 'Armory Deck: Legends Viserai', abbreviation: '' },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.includes('api.goagain.dev') && url.includes('Arc+Lightning')) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                name: 'Arc Lightning',
+                pitch: '2',
+                printings: [{ set_id: 'ROS', tcgplayer_product_id: '561200' }],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.includes('api.goagain.dev') && url.includes('Helm+of+the+Arknight')) {
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                name: 'Helm of the Arknight',
+                pitch: '',
+                printings: [{ set_id: 'AVS', tcgplayer_product_id: null }],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.endsWith('/62/23540/prices')) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              { productId: 561200, subTypeName: 'Normal', marketPrice: 2.5 },
+              { productId: 561200, subTypeName: 'Rainbow Foil', marketPrice: 6.1 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.endsWith('/62/24416/prices')) {
+        return new Response(
+          JSON.stringify({
+            results: [{ productId: 640001, subTypeName: 'Normal', marketPrice: 24.66 }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.endsWith('/62/24416/products')) {
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                productId: 640001,
+                name: 'Helm of the Arknight',
+                cleanName: 'Helm of the Arknight',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      return new Response(JSON.stringify({ results: [], data: [] }), { status: 200 });
+    });
+
     const req = new Request('https://app.local/api/card-prices', {
       method: 'POST',
       headers: {
@@ -36,7 +120,10 @@ describe('api/card-prices POST handler', () => {
         'x-forwarded-for': '198.51.100.2',
       },
       body: JSON.stringify({
-        cards: [{ key: 'arc lightning::1', name: 'Arc Lightning', pitch: 1 }],
+        cards: [
+          { key: 'arc lightning::2', name: 'Arc Lightning', pitch: 2 },
+          { key: 'helm of the arknight::np', name: 'Helm of the Arknight', pitch: null },
+        ],
       }),
     });
 
@@ -49,13 +136,47 @@ describe('api/card-prices POST handler', () => {
       ok: boolean;
       configured: boolean;
       prices: Record<string, number>;
+      fetchedCount: number;
+      cachedCount: number;
     };
     expect(body.ok).toBe(true);
-    expect(body.configured).toBe(false);
-    expect(body.prices).toEqual({});
+    expect(body.configured).toBe(true);
+    expect(body.prices['arc lightning::2']).toBe(2.5);
+    expect(body.prices['helm of the arknight::np']).toBe(24.66);
+    expect(body.fetchedCount).toBe(2);
+    expect(body.cachedCount).toBe(0);
+
+    const callsAfterFirst = fetchSpy.mock.calls.length;
+
+    // Second request serves both cards from 24h in-memory cache without upstream fetches
+    const secondRes = await POST(
+      new Request('https://app.local/api/card-prices', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-forwarded-for': '198.51.100.22',
+        },
+        body: JSON.stringify({
+          cards: [
+            { key: 'arc lightning::2', name: 'Arc Lightning', pitch: 2 },
+            { key: 'helm of the arknight::np', name: 'Helm of the Arknight', pitch: null },
+          ],
+        }),
+      }),
+    );
+    const secondBody = (await secondRes.json()) as {
+      prices: Record<string, number>;
+      cachedCount: number;
+      fetchedCount: number;
+    };
+    expect(secondBody.prices['arc lightning::2']).toBe(2.5);
+    expect(secondBody.prices['helm of the arknight::np']).toBe(24.66);
+    expect(secondBody.cachedCount).toBe(2);
+    expect(secondBody.fetchedCount).toBe(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterFirst);
   });
 
-  it('fetches live prices when configured and serves subsequent calls from 24h cache', async () => {
+  it('uses JustTCG when JUSTTCG_API_KEY is configured and serves subsequent calls from 24h cache', async () => {
     vi.stubEnv('JUSTTCG_API_KEY', 'test-key-123');
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -100,7 +221,6 @@ describe('api/card-prices POST handler', () => {
     expect(firstBody.cachedCount).toBe(0);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    // Second request hits 24h in-memory cache without calling upstream fetch again
     const secondRes = await POST(makeReq('198.51.100.4'));
     const secondBody = (await secondRes.json()) as {
       prices: Record<string, number>;
@@ -114,6 +234,10 @@ describe('api/card-prices POST handler', () => {
   });
 
   it('enforces per-IP rate limit of 30 requests per minute with HTTP 429', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ results: [], data: [] }), { status: 200 }),
+    );
+
     for (let i = 0; i < 30; i += 1) {
       const res = await POST(
         new Request('https://app.local/api/card-prices', {

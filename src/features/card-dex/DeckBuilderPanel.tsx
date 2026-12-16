@@ -109,9 +109,9 @@ export function DeckBuilderPanel({ onGoToSearch }: DeckBuilderPanelProps) {
                           ? `Desmarcar ${activeDeck.hero.name} da coleção`
                           : `Marcar ${activeDeck.hero.name} na coleção`
                       }
-                      className={`mt-1 inline-flex min-h-7 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums touch-manipulation ${heroOwned ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal hover:bg-heal-teal/25' : 'border-pitch-yellow/40 bg-pitch-yellow/15 text-pitch-yellow hover:bg-pitch-yellow/25'}`}
+                      className={`mt-1 inline-flex min-h-7 items-center rounded-md border px-2 text-[11px] font-semibold tabular-nums touch-manipulation ${heroOwned ? 'border-heal-teal/35 bg-heal-teal/15 text-heal-teal hover:bg-heal-teal/25' : 'border-cashmere/20 bg-obsidian/70 text-muted hover:border-heal-teal/45 hover:text-cashmere'}`}
                     >
-                      {heroOwned ? 'Tenho 1/1 (toque p/ desmarcar)' : 'Tenho 0/1'}
+                      {heroOwned ? '✓ Tenho na coleção (1/1)' : '+ Marcar na coleção (0/1)'}
                     </button>
                   </div>
                 </div>

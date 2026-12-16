@@ -256,6 +256,6 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 - **Criterios de Aceitacao:**
   - [ ] OAuth 2.0 Client ID criado no Google Cloud Console com redirect URI `https://tndclyzmlrhaiquysrok.supabase.co/auth/v1/callback`.
   - [ ] Provedor Google ativado em Supabase -> Authentication -> Providers -> Google com Client ID e Client Secret.
-  - [ ] Site URL (`https://mana-e-dados.vercel.app`) e Redirect URLs configuradas no Supabase Auth.
+  - [x] Site URL (`https://mana-e-dados.vercel.app`) e Redirect URLs configuradas no Supabase Auth.
   - [ ] Variavel `VITE_ENABLE_GOOGLE_AUTH=true` cadastrada na Vercel e redeploy realizado.
   - [ ] Login via Google validado mantendo isolamento RLS e deteccao automatica do Modo VIP da Illy.

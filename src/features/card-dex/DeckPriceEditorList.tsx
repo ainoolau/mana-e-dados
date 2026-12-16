@@ -101,7 +101,7 @@ export function DeckPriceEditorList({
                     type="text"
                     inputMode="decimal"
                     defaultValue={item.unitUsd !== null ? item.unitUsd.toFixed(2) : ''}
-                    placeholder="0.00"
+                    placeholder="—"
                     onBlur={(event) => {
                       const nextUsd = parsePriceInput(event.target.value);
                       if (nextUsd !== (item.unitUsd ?? 0)) {

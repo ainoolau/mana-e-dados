@@ -1,4 +1,4 @@
-import { CloudOff, Info, UserRound, X } from 'lucide-react';
+import { CloudOff, Info, Pencil, UserRound, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { isSupabaseConfigured } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -66,16 +66,22 @@ export function AuthModal() {
                 className="flex items-center gap-1.5 text-xs font-semibold text-muted uppercase"
               >
                 <UserRound className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                <span>Seu nome na mesa (editável sempre)</span>
+                <span>Seu nome na mesa</span>
               </label>
-              <input
-                id="profile-display-name"
-                type="text"
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                placeholder="Ex.: Seu nome ou apelido"
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-cashmere/15 bg-obsidian/70 px-3 text-sm text-cashmere placeholder:text-muted"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  id="profile-display-name"
+                  type="text"
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  placeholder="Ex.: Seu nome ou apelido"
+                  className="min-h-11 w-full rounded-xl border border-cashmere/15 bg-obsidian/70 pr-9 pl-3 text-sm text-cashmere placeholder:text-muted"
+                />
+                <Pencil
+                  className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-muted/70"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             {user ? (

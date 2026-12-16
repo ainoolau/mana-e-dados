@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { pullUserCloudState, pushUserCloudState } from '../services/cloudSync';
 import { supabase } from '../services/supabaseClient';
+import { resetLocalUserData } from '../utils/storageReset';
 
 export interface AuthUserSummary {
   id: string;
@@ -10,21 +11,31 @@ export interface AuthUserSummary {
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
 
+export interface AuthNotice {
+  kind: 'confirmed' | 'signed-in' | 'verify-email';
+  title: string;
+  description: string;
+  email?: string;
+}
+
 export interface AuthState {
   user: AuthUserSummary | null;
   displayName: string;
   isCloudVip: boolean;
   localVipUnlocked: boolean;
+  lastSyncedUserId: string | null;
   syncStatus: SyncStatus;
   lastSyncedAt: string | null;
   authError: string | null;
   authMessage: string | null;
+  authNotice: AuthNotice | null;
   isAuthModalOpen: boolean;
 
   setDisplayName: (name: string) => void;
   unlockLocalVip: () => void;
   setAuthModalOpen: (isOpen: boolean) => void;
   clearAuthFeedback: () => void;
+  dismissAuthNotice: () => void;
   initAuth: () => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<boolean>;
   signUpWithPassword: (email: string, password: string, displayName: string) => Promise<boolean>;
@@ -35,7 +46,46 @@ export interface AuthState {
 }
 
 export const AUTH_STORAGE_KEY = 'grimorio-fab-profile-v1';
+const AUTH_CONFIRMED_QUERY_PARAM = 'auth_confirmed';
 let authListenerBound = false;
+let pendingCallbackWelcome = false;
+
+function hasAuthCallbackInUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const search = new URLSearchParams(window.location.search);
+  const hash = window.location.hash.toLowerCase();
+  return (
+    search.get(AUTH_CONFIRMED_QUERY_PARAM) === '1' ||
+    search.has('code') ||
+    hash.includes('access_token=') ||
+    hash.includes('type=signup') ||
+    hash.includes('type=magiclink')
+  );
+}
+
+function cleanAuthCallbackUrl(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const cleaned = new URL(window.location.href);
+    cleaned.searchParams.delete(AUTH_CONFIRMED_QUERY_PARAM);
+    cleaned.searchParams.delete('code');
+    const hashLower = cleaned.hash.toLowerCase();
+    const shouldClearHash =
+      hashLower.includes('access_token=') ||
+      hashLower.includes('refresh_token=') ||
+      hashLower.includes('type=signup') ||
+      hashLower.includes('type=magiclink');
+    const nextUrl = cleaned.pathname + cleaned.search + (shouldClearHash ? '' : cleaned.hash);
+    window.history.replaceState({}, '', nextUrl);
+  } catch {
+    // Ignore history replacement errors in non-browser environments.
+  }
+}
+
+function buildAuthRedirectUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return `${window.location.origin}/?${AUTH_CONFIRMED_QUERY_PARAM}=1`;
+}
 
 /**
  * Manages optional Supabase authentication, guest profile name, password changes, VIP status, and cloud sync.
@@ -47,10 +97,12 @@ export const useAuthStore = create<AuthState>()(
       displayName: '',
       isCloudVip: false,
       localVipUnlocked: false,
+      lastSyncedUserId: null,
       syncStatus: 'idle',
       lastSyncedAt: null,
       authError: null,
       authMessage: null,
+      authNotice: null,
       isAuthModalOpen: false,
 
       setDisplayName: (name) => set({ displayName: name.slice(0, 32) }),
@@ -58,9 +110,32 @@ export const useAuthStore = create<AuthState>()(
       setAuthModalOpen: (isOpen) =>
         set({ isAuthModalOpen: isOpen, authError: null, authMessage: null }),
       clearAuthFeedback: () => set({ authError: null, authMessage: null }),
+      dismissAuthNotice: () => set({ authNotice: null }),
 
       initAuth: async () => {
         if (!supabase) return;
+
+        if (hasAuthCallbackInUrl()) {
+          pendingCallbackWelcome = true;
+        }
+
+        const showConfirmedWelcomeIfPending = (email: string) => {
+          if (!pendingCallbackWelcome) return;
+          pendingCallbackWelcome = false;
+          cleanAuthCallbackUrl();
+          set({
+            isAuthModalOpen: false,
+            authError: null,
+            authMessage: null,
+            authNotice: {
+              kind: 'confirmed',
+              title: 'Tudo certo! Você está logado no Grimório.',
+              description:
+                'Seu acesso foi confirmado com sucesso. Seus decks, coleção e diário agora sincronizam automaticamente na nuvem.',
+              email,
+            },
+          });
+        };
 
         if (!authListenerBound) {
           authListenerBound = true;
@@ -69,6 +144,7 @@ export const useAuthStore = create<AuthState>()(
             if (nextUser?.id && nextUser.email) {
               const prevId = get().user?.id;
               set({ user: { id: nextUser.id, email: nextUser.email } });
+              showConfirmedWelcomeIfPending(nextUser.email);
               if (prevId !== nextUser.id) {
                 void get().syncNow();
               }
@@ -82,7 +158,10 @@ export const useAuthStore = create<AuthState>()(
         const sessionUser = data.session?.user;
         if (sessionUser?.id && sessionUser.email) {
           set({ user: { id: sessionUser.id, email: sessionUser.email } });
+          showConfirmedWelcomeIfPending(sessionUser.email);
           await get().syncNow();
+        } else if (pendingCallbackWelcome) {
+          cleanAuthCallbackUrl();
         }
       },
 
@@ -97,7 +176,16 @@ export const useAuthStore = create<AuthState>()(
           set({ authError: error?.message ?? 'Não foi possível entrar.' });
           return false;
         }
-        set({ user: { id: data.user.id, email: data.user.email } });
+        set({
+          user: { id: data.user.id, email: data.user.email },
+          isAuthModalOpen: false,
+          authNotice: {
+            kind: 'signed-in',
+            title: 'Tudo certo! Você está logado no Grimório.',
+            description: 'Seus decks, coleção e diário estão sincronizados na nuvem.',
+            email: data.user.email,
+          },
+        });
         await get().syncNow();
         return true;
       },
@@ -108,10 +196,14 @@ export const useAuthStore = create<AuthState>()(
           return false;
         }
         set({ authError: null, authMessage: null });
+        const redirectTo = buildAuthRedirectUrl();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { full_name: displayName.trim() } },
+          options: {
+            ...(redirectTo ? { emailRedirectTo: redirectTo } : {}),
+            data: { full_name: displayName.trim() },
+          },
         });
         if (error) {
           set({ authError: error.message });
@@ -121,10 +213,30 @@ export const useAuthStore = create<AuthState>()(
           set({ displayName: displayName.trim() });
         }
         if (data.session?.user?.email) {
-          set({ user: { id: data.session.user.id, email: data.session.user.email } });
+          set({
+            user: { id: data.session.user.id, email: data.session.user.email },
+            isAuthModalOpen: false,
+            authNotice: {
+              kind: 'confirmed',
+              title: 'Tudo certo! Você está logado no Grimório.',
+              description:
+                'Sua conta foi criada e seus decks, coleção e diário já sincronizam na nuvem.',
+              email: data.session.user.email,
+            },
+          });
           await get().syncNow();
         } else {
-          set({ authMessage: 'Conta criada! Confira seu e-mail para confirmar o acesso.' });
+          set({
+            isAuthModalOpen: false,
+            authMessage: null,
+            authNotice: {
+              kind: 'verify-email',
+              title: 'Conta criada! Confirme seu e-mail',
+              description:
+                'Enviamos um link de confirmação para a sua caixa de entrada. Clique nele para ativar sua conta e entrar automaticamente no Grimório.',
+              email,
+            },
+          });
         }
         return true;
       },
@@ -156,7 +268,7 @@ export const useAuthStore = create<AuthState>()(
         set({ authError: null });
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin },
+          options: { redirectTo: buildAuthRedirectUrl() || window.location.origin },
         });
         if (error) set({ authError: error.message });
       },
@@ -165,17 +277,31 @@ export const useAuthStore = create<AuthState>()(
         if (supabase) {
           await supabase.auth.signOut();
         }
+        resetLocalUserData();
         set({
           user: null,
+          displayName: '',
           isCloudVip: false,
+          lastSyncedUserId: null,
           syncStatus: 'idle',
-          authMessage: 'Sessão encerrada. Seus dados continuam salvos neste aparelho.',
+          lastSyncedAt: null,
+          isAuthModalOpen: false,
+          authError: null,
+          authMessage: null,
         });
       },
 
       syncNow: async () => {
         const currentUser = get().user;
         if (!supabase || !currentUser) return;
+
+        // Prevent cross-account data bleed if switching from a previously synced account.
+        const previousUserId = get().lastSyncedUserId;
+        if (previousUserId && previousUserId !== currentUser.id) {
+          resetLocalUserData();
+          set({ displayName: '' });
+        }
+
         set({ syncStatus: 'syncing', authError: null });
         try {
           const remoteProfile = await pullUserCloudState(currentUser.id);
@@ -184,6 +310,7 @@ export const useAuthStore = create<AuthState>()(
           set({
             displayName: resolvedName,
             isCloudVip: remoteProfile?.isVip === true,
+            lastSyncedUserId: currentUser.id,
             syncStatus: 'synced',
             lastSyncedAt: new Date().toISOString(),
           });
@@ -201,6 +328,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         displayName: state.displayName,
         localVipUnlocked: state.localVipUnlocked,
+        lastSyncedUserId: state.lastSyncedUserId,
       }),
     },
   ),

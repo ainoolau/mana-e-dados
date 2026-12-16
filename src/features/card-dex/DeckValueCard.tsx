@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, DollarSign, RefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   calculateDeckValuation,
   formatBrlEstimate,
@@ -29,11 +29,40 @@ export function DeckValueCard({ deck, ownedByKey }: DeckValueCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const autoFetchedSignatureRef = useRef<string | null>(null);
 
   const valuation = useMemo(
     () => calculateDeckValuation(deck, ownedByKey, prices),
     [deck, ownedByKey, prices],
   );
+
+  const deckCardSignature = useMemo(
+    () => `${deck.id}::${valuation.items.map((item) => item.key).join('|')}`,
+    [deck.id, valuation.items],
+  );
+
+  useEffect(() => {
+    if (valuation.totalUniqueCount === 0 || valuation.unpricedKeys.length === 0) return;
+    if (autoFetchedSignatureRef.current === deckCardSignature) return;
+    autoFetchedSignatureRef.current = deckCardSignature;
+
+    let cancelled = false;
+    setIsLoading(true);
+    void fetchDeckCardPrices(deck)
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.ok || result.updatedCount > 0) {
+          setFeedback(result.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [deck, deckCardSignature, valuation.totalUniqueCount, valuation.unpricedKeys.length]);
 
   const handleRefreshPrices = async () => {
     if (isLoading) return;
@@ -89,7 +118,9 @@ export function DeckValueCard({ deck, ownedByKey }: DeckValueCardProps) {
         <div className="rounded-lg border border-cashmere/10 bg-obsidian/70 p-3">
           <p className="text-[11px] font-medium text-muted">Valor total do deck</p>
           <p className="mt-0.5 font-display text-lg font-bold text-cashmere tabular-nums">
-            {formatUsd(valuation.totalDeckUsd)}
+            {isLoading && valuation.pricedUniqueCount === 0
+              ? 'Consultando...'
+              : formatUsd(valuation.totalDeckUsd)}
           </p>
           <p className="text-[11px] text-muted tabular-nums">
             {formatBrlEstimate(valuation.totalDeckUsd, usdToBrlRate)}
@@ -99,7 +130,9 @@ export function DeckValueCard({ deck, ownedByKey }: DeckValueCardProps) {
         <div className="rounded-lg border border-gold/25 bg-obsidian/70 p-3">
           <p className="text-[11px] font-medium text-muted">Quanto falta gastar</p>
           <p className="mt-0.5 font-display text-lg font-bold text-gold tabular-nums">
-            {formatUsd(valuation.missingValueUsd)}
+            {isLoading && valuation.pricedUniqueCount === 0
+              ? 'Consultando...'
+              : formatUsd(valuation.missingValueUsd)}
           </p>
           <p className="text-[11px] text-muted tabular-nums">
             {valuation.missingValueUsd === 0 && valuation.pricedUniqueCount > 0

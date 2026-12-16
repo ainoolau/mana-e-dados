@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, ClipboardCheck, Copy } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Copy, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   calculateDeckCompletion,
@@ -136,10 +136,10 @@ export function DeckMissingPanel({
                     onMarkOwned(item.card, item.missing);
                   }}
                   aria-label={`Marcar ${item.missing} cópia(s) de ${item.card.name} como possuída`}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-heal-teal/35 bg-heal-teal/15 px-3 text-xs font-semibold text-heal-teal transition-colors hover:bg-heal-teal/25 touch-manipulation"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-cashmere/20 bg-obsidian/75 px-3 text-xs font-semibold text-cashmere transition-colors hover:border-heal-teal/50 hover:bg-heal-teal/15 hover:text-heal-teal touch-manipulation"
                 >
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Tenho</span>
+                  <Plus className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                  <span>Já tenho</span>
                 </button>
               </li>
             );

@@ -1,0 +1,10 @@
+project_id = "tndclyzmlrhaiquysrok"
+
+[auth]
+site_url = "https://mana-e-dados.vercel.app"
+additional_redirect_urls = [
+  "https://mana-e-dados.vercel.app",
+  "https://mana-e-dados.vercel.app/**",
+  "http://localhost:5173",
+  "http://localhost:5173/**",
+]

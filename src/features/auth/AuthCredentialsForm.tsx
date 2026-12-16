@@ -1,4 +1,4 @@
-import { Cloud } from 'lucide-react';
+import { Cloud, MailCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 
@@ -28,7 +28,7 @@ export function AuthCredentialsForm() {
         mode === 'login'
           ? await signInWithPassword(email.trim(), password)
           : await signUpWithPassword(email.trim(), password, displayName);
-      if (ok && mode === 'login') {
+      if (ok) {
         setPassword('');
       }
     } finally {
@@ -77,6 +77,17 @@ export function AuthCredentialsForm() {
         className="min-h-11 w-full rounded-xl border border-cashmere/15 bg-obsidian/70 px-3 text-sm text-cashmere placeholder:text-muted"
       />
 
+      {mode === 'signup' && (
+        <div className="flex items-start gap-2 rounded-xl border border-gold/25 bg-obsidian/65 px-3 py-2.5 text-xs leading-relaxed text-muted">
+          <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+          <span>
+            Após criar sua conta, enviaremos um{' '}
+            <strong className="text-cashmere">link de verificação por e-mail</strong>. Basta clicar
+            nele para confirmar e entrar no Grimório.
+          </span>
+        </div>
+      )}
+
       <button
         type="submit"
         disabled={busy}
@@ -92,9 +103,15 @@ export function AuthCredentialsForm() {
         <button
           type="button"
           onClick={() => void signInWithGoogle()}
-          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-cashmere/15 bg-elevated text-xs font-semibold text-cashmere hover:border-gold/40 touch-manipulation"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-cashmere/20 bg-elevated text-xs font-semibold text-cashmere transition-colors hover:border-gold/45 touch-manipulation"
         >
-          Continuar com Google
+          <span
+            aria-hidden="true"
+            className="flex h-5 w-5 items-center justify-center rounded-full bg-obsidian/80 font-display text-xs font-bold text-gold"
+          >
+            G
+          </span>
+          <span>Continuar com Google</span>
         </button>
       )}
     </form>

@@ -5,6 +5,7 @@ import { SplashScreen } from './components/SplashScreen';
 import { hasVipUnlockQuery, VIP_QUERY_PARAM } from './domain/vipAccess';
 import { AboutModal } from './features/about/AboutModal';
 import { AuthModal } from './features/auth/AuthModal';
+import { AuthWelcomeModal } from './features/auth/AuthWelcomeModal';
 import { FabCardDex } from './features/card-dex/FabCardDex';
 import { DiceRoller } from './features/dice/DiceRoller';
 import { OpponentJournal } from './features/journal/OpponentJournal';
@@ -63,6 +64,7 @@ export function App() {
         {activeTab === 'dice' && <DiceRoller />}
         <AboutModal isOpen={isAboutOpen} onClose={() => setAboutOpen(false)} />
         <AuthModal />
+        <AuthWelcomeModal />
       </AppShell>
     </MotionConfig>
   );
