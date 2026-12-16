@@ -46,8 +46,14 @@ describe('Vercel PWA deployment configuration', () => {
     });
   });
 
-  it('configures SPA rewrite fallback to /index.html', () => {
+  it('configures SPA rewrite fallback to /index.html excluding api routes', () => {
     expect(config.rewrites).toHaveLength(1);
-    expect(config.rewrites[0]?.destination).toBe('/index.html');
+    const rewrite = config.rewrites[0];
+    expect(rewrite?.destination).toBe('/index.html');
+    expect(rewrite?.source).toContain('api/');
+
+    const pattern = new RegExp(`^${rewrite?.source ?? ''}$`);
+    expect(pattern.test('/api/import-fabrary')).toBe(false);
+    expect(pattern.test('/decks/123')).toBe(true);
   });
 });

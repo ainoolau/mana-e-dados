@@ -14,12 +14,30 @@ export interface DeckMetaUpdates {
   format?: 'cc' | 'blitz';
 }
 
+export interface FullDeckDraft {
+  name: string;
+  format: 'cc' | 'blitz';
+  hero: FabCard | null;
+  equipment: DeckCardEntry[];
+  mainDeck: DeckCardEntry[];
+  sideboard: DeckCardEntry[];
+  sourceUrl?: string;
+  guideNotes?: string;
+}
+
+export interface DeckGuideUpdates {
+  sourceUrl?: string;
+  guideNotes?: string;
+}
+
 export interface DeckStoreState {
   decks: FabDeck[];
   activeDeckId: string | null;
   createDeck: (name: string, format: 'cc' | 'blitz') => string;
+  importFullDeck: (draft: FullDeckDraft) => string;
   selectDeck: (id: string | null) => void;
   updateDeckMeta: (id: string, updates: DeckMetaUpdates) => void;
+  updateDeckGuide: (id: string, updates: DeckGuideUpdates) => void;
   duplicateDeck: (id: string) => string | null;
   deleteDeck: (id: string) => void;
   setDeckHero: (deckId: string, card: FabCard | null) => void;
@@ -96,6 +114,37 @@ export const useDeckStore = create<DeckStoreState>()(
         return id;
       },
 
+      importFullDeck: (draft) => {
+        const id = generateDeckId();
+        const now = new Date().toISOString();
+        const trimmedName = draft.name.trim() || 'Deck Importado';
+        const trimmedSourceUrl = draft.sourceUrl?.trim();
+        const trimmedNotes = draft.guideNotes;
+
+        const importedDeck: FabDeck = {
+          id,
+          name: trimmedName,
+          format: draft.format,
+          hero: cloneCard(draft.hero),
+          equipment: cloneEntries(draft.equipment),
+          mainDeck: cloneEntries(draft.mainDeck),
+          sideboard: cloneEntries(draft.sideboard),
+          ...(trimmedSourceUrl ? { sourceUrl: trimmedSourceUrl } : {}),
+          ...(trimmedNotes !== undefined && trimmedNotes.length > 0
+            ? { guideNotes: trimmedNotes }
+            : {}),
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        set((state) => ({
+          decks: [importedDeck, ...state.decks],
+          activeDeckId: id,
+        }));
+
+        return id;
+      },
+
       selectDeck: (id) => {
         if (id === null) {
           set({ activeDeckId: null });
@@ -121,6 +170,40 @@ export const useDeckStore = create<DeckStoreState>()(
               format: nextFormat,
               updatedAt: now,
             };
+          }),
+        }));
+      },
+
+      updateDeckGuide: (id, updates) => {
+        const now = new Date().toISOString();
+        set((state) => ({
+          decks: state.decks.map((deck) => {
+            if (deck.id !== id) return deck;
+            const nextSourceUrl =
+              updates.sourceUrl !== undefined
+                ? updates.sourceUrl.trim() || undefined
+                : deck.sourceUrl;
+            const nextGuideNotes =
+              updates.guideNotes !== undefined ? updates.guideNotes : deck.guideNotes;
+
+            const updatedDeck: FabDeck = {
+              ...deck,
+              updatedAt: now,
+            };
+
+            if (nextSourceUrl) {
+              updatedDeck.sourceUrl = nextSourceUrl;
+            } else {
+              delete updatedDeck.sourceUrl;
+            }
+
+            if (nextGuideNotes !== undefined && nextGuideNotes.length > 0) {
+              updatedDeck.guideNotes = nextGuideNotes;
+            } else {
+              delete updatedDeck.guideNotes;
+            }
+
+            return updatedDeck;
           }),
         }));
       },

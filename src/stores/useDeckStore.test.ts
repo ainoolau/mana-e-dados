@@ -181,4 +181,65 @@ describe('useDeckStore', () => {
     expect(hydrated?.id).toBe('legacy-1');
     expect(hydrated?.sideboard).toEqual([]);
   });
+
+  it('imports a full deck with sourceUrl and guideNotes and sets it active', () => {
+    const store = useDeckStore.getState();
+    const hero = makeCard({
+      id: 'aurora-hero',
+      name: 'Aurora, Legacy of Tempest',
+      pitch: null,
+      types: ['Hero'],
+      classes: ['Runeblade'],
+    });
+    const weapon = makeCard({
+      id: 'star-fall',
+      name: 'Star Fall',
+      pitch: null,
+      types: ['Weapon'],
+    });
+    const mainCard = makeCard({ id: 'arc-lightning-2', name: 'Arc Lightning', pitch: 2 });
+    const sideCard = makeCard({ id: 'sink-below-1', name: 'Sink Below', pitch: 1 });
+
+    const deckId = store.importFullDeck({
+      name: 'Aurora Importada',
+      format: 'cc',
+      hero,
+      equipment: [{ card: weapon, quantity: 1 }],
+      mainDeck: [{ card: mainCard, quantity: 3 }],
+      sideboard: [{ card: sideCard, quantity: 2 }],
+      sourceUrl: 'https://fabrary.net/decks/01J9ABC123XYZ',
+      guideNotes: 'Sideboard: entrar 2x Sink Below contra Warrior.',
+    });
+
+    const state = useDeckStore.getState();
+    expect(state.activeDeckId).toBe(deckId);
+    expect(state.decks).toHaveLength(1);
+    const deck = state.decks[0];
+    expect(deck?.name).toBe('Aurora Importada');
+    expect(deck?.hero?.id).toBe('aurora-hero');
+    expect(deck?.equipment[0]?.quantity).toBe(1);
+    expect(deck?.mainDeck[0]?.quantity).toBe(3);
+    expect(deck?.sideboard[0]?.quantity).toBe(2);
+    expect(deck?.sourceUrl).toBe('https://fabrary.net/decks/01J9ABC123XYZ');
+    expect(deck?.guideNotes).toBe('Sideboard: entrar 2x Sink Below contra Warrior.');
+  });
+
+  it('updates deck sourceUrl and guideNotes via updateDeckGuide', () => {
+    const store = useDeckStore.getState();
+    const deckId = store.createDeck('Aurora Guide Test', 'cc');
+
+    store.updateDeckGuide(deckId, {
+      sourceUrl: '  https://fabrary.net/decks/01J9ABC123XYZ  ',
+      guideNotes: 'Manter pressao de go again no turno 1.',
+    });
+
+    let updated = useDeckStore.getState().decks[0];
+    expect(updated?.sourceUrl).toBe('https://fabrary.net/decks/01J9ABC123XYZ');
+    expect(updated?.guideNotes).toBe('Manter pressao de go again no turno 1.');
+
+    store.updateDeckGuide(deckId, { sourceUrl: '   ', guideNotes: '' });
+    updated = useDeckStore.getState().decks[0];
+    expect(updated?.sourceUrl).toBeUndefined();
+    expect(updated?.guideNotes).toBeUndefined();
+  });
 });

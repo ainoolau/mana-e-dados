@@ -208,17 +208,17 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
 
 ---
 
-## [ ] TODO - TASK 10 - Importador de Decks do Fabrary (Link + Texto) e Guia de Deck
+## [x] DONE - TASK 10 - Importador de Decks do Fabrary (Link + Texto) e Guia de Deck
 
-- **Status:** TODO
+- **Status:** DONE
 - **Issue:** #9 (https://github.com/ainoolau/mana-e-dados/issues/9)
 - **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
 - **Criterios de Aceitacao:**
-  - [ ] `fabraryParser.ts` interpreta listas de texto do Fabrary (Hero, Equipment, Main Deck, Sideboard/Inventory e Pitch `(1)/(2)/(3)`) com testes Vitest.
-  - [ ] Funcao serverless `api/import-fabrary.ts` valida estritamente URLs `https://fabrary.net/decks/<id>`, aplica rate limit por IP e extrai metadados/cartas publicas com fallback seguro para texto.
-  - [ ] `ImportDeckModal` permite colar o link do Fabrary ou o texto exportado e cria o deck completo resolvendo cartas e artes na GoAgain API.
-  - [ ] Cada deck armazena `sourceUrl` (link Fabrary) e `guideNotes` (guia de matchups/sideboard) acessiveis em `DeckGuidePanel`.
-  - [ ] Zero `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] `fabraryParser.ts` interpreta listas de texto do Fabrary (Hero, Equipment, Main Deck, Sideboard/Inventory e Pitch `(1)/(2)/(3)`) com testes Vitest.
+  - [x] Funcao serverless `api/import-fabrary.ts` valida estritamente URLs `https://fabrary.net/decks/<id>`, aplica rate limit por IP e extrai metadados/cartas publicas com fallback seguro para texto.
+  - [x] `ImportDeckModal` permite colar o link do Fabrary ou o texto exportado e cria o deck completo resolvendo cartas e artes na GoAgain API.
+  - [x] Cada deck armazena `sourceUrl` (link Fabrary) e `guideNotes` (guia de matchups/sideboard) acessiveis em `DeckGuidePanel`.
+  - [x] Zero `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
 
 ---
 

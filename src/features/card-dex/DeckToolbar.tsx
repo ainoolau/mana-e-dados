@@ -1,4 +1,4 @@
-import { Check, Copy, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Copy, Download, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import type { FabDeck } from '../../types/fab';
 
@@ -10,6 +10,7 @@ interface DeckToolbarProps {
   onUpdateDeck: (id: string, updates: { name?: string; format?: 'cc' | 'blitz' }) => void;
   onDuplicateDeck: (id: string) => void;
   onDeleteDeck: (id: string) => void;
+  onOpenImport: () => void;
 }
 
 /**
@@ -23,6 +24,7 @@ export function DeckToolbar({
   onUpdateDeck,
   onDuplicateDeck,
   onDeleteDeck,
+  onOpenImport,
 }: DeckToolbarProps) {
   const [mode, setMode] = useState<'idle' | 'create' | 'edit' | 'confirm-delete'>('idle');
   const [draftName, setDraftName] = useState('');
@@ -79,6 +81,15 @@ export function DeckToolbar({
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Novo Deck</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenImport}
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-gold/35 bg-elevated px-3.5 text-sm font-semibold text-gold transition-colors duration-100 hover:border-gold touch-manipulation"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>Importar Fabrary</span>
         </button>
       </div>
 
