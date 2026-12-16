@@ -27,6 +27,7 @@ export function MatchSetupSheet({
   onClose,
   onResetTimer,
 }: MatchSetupSheetProps) {
+  const format = useFabGameStore((state) => state.format);
   const resetMatch = useFabGameStore((state) => state.resetMatch);
   const theme = useAppStore((state) => state.theme);
   const setTheme = useAppStore((state) => state.setTheme);
@@ -112,7 +113,15 @@ export function MatchSetupSheet({
             </div>
 
             <div className="mt-4">
-              {tab === 'match' && <MatchTabPanel onStartFormat={handleStartFormat} />}
+              {tab === 'match' && (
+                <MatchTabPanel
+                  onStartFormat={handleStartFormat}
+                  onResetTimer={() => {
+                    onResetTimer(format);
+                    onClose();
+                  }}
+                />
+              )}
 
               {tab === 'heroes' && <HeroPickerGrid onHeroApplied={onClose} />}
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { buildTurnHistorySummary } from '../../domain/turnRules';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
@@ -11,8 +12,8 @@ import { PlayerPane } from './PlayerPane';
 import { useRoundTimer } from './useRoundTimer';
 
 /**
- * Clean full-art 1v1 Flesh and Blood tabletop counter with round timer, life history,
- * hero selector, opponent journal handoff, and Screen Wake Lock.
+ * Clean full-art 1v1 Flesh and Blood tabletop counter with dual-visibility round/turn clocks,
+ * turn tracking, life history, integrated starter draw, and opponent journal handoff.
  */
 export function FabLifeCounter() {
   useWakeLock(true);
@@ -21,9 +22,14 @@ export function FabLifeCounter() {
   const players = useFabGameStore((state) => state.players);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const lifeHistory = useFabGameStore((state) => state.lifeHistory);
+  const turnNumber = useFabGameStore((state) => state.turnNumber);
+  const activeSeat = useFabGameStore((state) => state.activeSeat);
+  const turnStartedAt = useFabGameStore((state) => state.turnStartedAt);
+  const turnLogs = useFabGameStore((state) => state.turnLogs);
+  const setStartingSeat = useFabGameStore((state) => state.setStartingSeat);
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
 
-  const timer = useRoundTimer(format);
+  const timer = useRoundTimer(format, turnStartedAt);
 
   const [setupOpen, setSetupOpen] = useState(false);
   const [setupInitialTab, setSetupInitialTab] = useState<SetupSheetTab>('match');
@@ -46,7 +52,12 @@ export function FabLifeCounter() {
       outcome = 'loss';
     }
 
-    const summary = `Placar na mesa: Illy ${playerLife} x ${opponentLife} ${opponentName.trim() || 'Oponente'}.`;
+    const opponentLabel = opponentName.trim() || 'Oponente';
+    const turnSummary = buildTurnHistorySummary(turnLogs, turnNumber, activeSeat, {
+      player: 'Illy',
+      opponent: opponentLabel,
+    });
+    const summary = `Placar na mesa: Illy ${playerLife} x ${opponentLife} ${opponentLabel}. ${turnSummary}`;
 
     setHistoryOpen(false);
     requestJournalDraft({
@@ -60,7 +71,15 @@ export function FabLifeCounter() {
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-obsidian select-none">
-      <PlayerPane seat="opponent" rotated onOpenSetup={openSetupTab} />
+      <PlayerPane
+        seat="opponent"
+        rotated
+        roundTime={timer.formattedTime}
+        turnTime={timer.formattedTurnTime}
+        isLowTime={timer.isLowTime}
+        isExpired={timer.isExpired}
+        onOpenSetup={openSetupTab}
+      />
 
       <CenterControlsBar
         formattedTime={timer.formattedTime}
@@ -75,7 +94,14 @@ export function FabLifeCounter() {
         onAnnotateMatch={handleAnnotateMatch}
       />
 
-      <PlayerPane seat="player" onOpenSetup={openSetupTab} />
+      <PlayerPane
+        seat="player"
+        roundTime={timer.formattedTime}
+        turnTime={timer.formattedTurnTime}
+        isLowTime={timer.isLowTime}
+        isExpired={timer.isExpired}
+        onOpenSetup={openSetupTab}
+      />
 
       <MatchSetupSheet
         isOpen={setupOpen}
@@ -91,7 +117,11 @@ export function FabLifeCounter() {
       />
 
       {firstPlayerOpen && (
-        <FirstPlayerTouch onClose={() => setFirstPlayerOpen(false)} />
+        <FirstPlayerTouch
+          opponentName={opponentName}
+          onSelectStarter={(seat) => setStartingSeat(seat)}
+          onClose={() => setFirstPlayerOpen(false)}
+        />
       )}
     </div>
   );

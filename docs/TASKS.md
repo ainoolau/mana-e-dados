@@ -158,8 +158,90 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - `vite.config.ts`
   - `.github/workflows/azure-static-web-apps.yml`
 - **Criterios de Aceitacao:**
-  - [ ] `AboutModal` acessivel pela versao do app exibe dedicatoria personalizada e alternador do tema alternativo "Modo Campanha a Dois".
-  - [ ] `public/staticwebapp.config.json` configura `navigationFallback` para `/index.html` (excluindo `/assets/*`, `/*.js`, `/*.css`, `/sw.js`, `/manifest.webmanifest`) e headers `Cache-Control: no-cache, no-store, must-revalidate` para `/sw.js` e `/manifest.webmanifest`.
-  - [ ] Manifesto PWA e icones configurados corretamente em `vite.config.ts` e `public/icons/`, gerando `dist/sw.js`, `dist/manifest.webmanifest` e `dist/staticwebapp.config.json`.
-  - [ ] Workflow `.github/workflows/azure-static-web-apps.yml` configurado para validar e publicar no Azure SWA.
-  - [ ] Auditoria final confirma zero `any`, componentes `< 200` linhas, zero emojis em `.md`, sem integracao GEM/tokens e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+  - [x] `AboutModal` acessivel pela versao do app exibe dedicatoria personalizada e alternador do tema alternativo "Modo Campanha a Dois".
+  - [x] `public/staticwebapp.config.json` configura `navigationFallback` para `/index.html` (excluindo `/assets/*`, `/*.js`, `/*.css`, `/sw.js`, `/manifest.webmanifest`) e headers `Cache-Control: no-cache, no-store, must-revalidate` para `/sw.js` e `/manifest.webmanifest`.
+  - [x] Manifesto PWA e icones configurados corretamente em `vite.config.ts` e `public/icons/`, gerando `dist/sw.js`, `dist/manifest.webmanifest` e `dist/staticwebapp.config.json`.
+  - [x] Workflow `.github/workflows/azure-static-web-apps.yml` configurado para validar e publicar no Azure SWA.
+  - [x] Auditoria final confirma zero `any`, componentes `< 200` linhas, zero emojis em `.md`, sem integracao GEM/tokens e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+
+---
+
+## [ ] TODO - TASK 08 - Mesa V3: Contador de Turnos, Tempo por Turno, Visao Dupla e Sorteio Integrado
+
+- **Status:** TODO
+- **Issue:** #7 (https://github.com/ainoolau/mana-e-dados/issues/7)
+- **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Arquivos Alvo:**
+  - `src/types/fab.ts`
+  - `src/domain/turnRules.ts`
+  - `src/domain/turnRules.test.ts`
+  - `src/stores/useFabGameStore.ts`
+  - `src/stores/useFabGameStore.test.ts`
+  - `src/features/life-counter/useRoundTimer.ts`
+  - `src/features/life-counter/PlayerPane.tsx`
+  - `src/features/life-counter/CenterControlsBar.tsx`
+  - `src/features/life-counter/FirstPlayerTouch.tsx`
+  - `src/features/life-counter/LifeHistoryModal.tsx`
+  - `src/features/life-counter/MatchTabPanel.tsx`
+  - `src/features/life-counter/FabLifeCounter.tsx`
+- **Criterios de Aceitacao:**
+  - [ ] Contador de turno (`turnNumber`, `activeSeat`, `turnLogs`) gerenciado na store e funcoes puras com testes Vitest.
+  - [ ] Botao principal do painel na mesa exibe e controla o turno (em vez de `Pitch` fixo), com opcao de ativar Floating Pitch/AP nas configuracoes da mesa.
+  - [ ] Ambos os jogadores (incluindo o topo `rotate-180`) conseguem ler o tempo da partida, o numero do turno atual e o tempo do turno em andamento.
+  - [ ] Ao concluir o sorteio em `FirstPlayerTouch`, o vencedor pode escolher "Ir 1o" ou "Ir 2o", definindo automaticamente o jogador ativo do Turno 1.
+  - [ ] `LifeHistoryModal` exibe o historico agrupado por turno com duracao de cada turno e envia esse resumo ao Diario ao clicar em "Anotar".
+  - [ ] Zero `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+
+---
+
+## [ ] TODO - TASK 09 - Sideboard no DeckBuilder, Minha Colecao e Cartas Faltantes
+
+- **Status:** TODO
+- **Issue:** #8 (https://github.com/ainoolau/mana-e-dados/issues/8)
+- **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Criterios de Aceitacao:**
+  - [ ] `FabDeck` suporta a 4a secao `sideboard` com adicao, remocao e contagem total de cartas do deck.
+  - [ ] `useCollectionStore` persiste localmente a quantidade possuida de cada carta, com marcacao rapida direto no deck (`Tenho X/Y`) e na aba Minha Colecao.
+  - [ ] `collectionMath.ts` calcula progresso de completude e lista exata de cartas faltantes (com cor/pitch) com testes Vitest.
+  - [ ] `DeckMissingPanel` exibe resumo de cartas faltantes e botao para copiar a lista de compras.
+  - [ ] Zero `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+
+---
+
+## [ ] TODO - TASK 10 - Importador de Decks do Fabrary (Link + Texto) e Guia de Deck
+
+- **Status:** TODO
+- **Issue:** #9 (https://github.com/ainoolau/mana-e-dados/issues/9)
+- **Tier:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Criterios de Aceitacao:**
+  - [ ] `fabraryParser.ts` interpreta listas de texto do Fabrary (Hero, Equipment, Main Deck, Sideboard/Inventory e Pitch `(1)/(2)/(3)`) com testes Vitest.
+  - [ ] Funcao serverless `api/import-fabrary.ts` valida estritamente URLs `https://fabrary.net/decks/<id>`, aplica rate limit por IP e extrai metadados/cartas publicas com fallback seguro para texto.
+  - [ ] `ImportDeckModal` permite colar o link do Fabrary ou o texto exportado e cria o deck completo resolvendo cartas e artes na GoAgain API.
+  - [ ] Cada deck armazena `sourceUrl` (link Fabrary) e `guideNotes` (guia de matchups/sideboard) acessiveis em `DeckGuidePanel`.
+  - [ ] Zero `any`, todos os componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).
+
+---
+
+## [ ] TODO - TASK 11 - Login, Cloud Sync, Seguranca RLS (Supabase) e Modo VIP vs Grimorio FaB
+
+- **Status:** TODO
+- **Issue:** #10 (https://github.com/ainoolau/mana-e-dados/issues/10)
+- **Tier:** Orquestrador (Modelo Frontier)
+- **Criterios de Aceitacao:**
+  - [ ] Schema SQL em `supabase/schema.sql` define tabelas (`profiles`, `decks`, `collection_items`, `opponents`, `matchup_entries`) com Row Level Security (`auth.uid() = user_id`) habilitado em todas.
+  - [ ] Login opcional (Google / Email) preserva 100% do modo convidado offline e sincroniza dados em nuvem por usuario autenticado.
+  - [ ] Modo Publico exibe **Grimorio FaB** (sem dedicatoria/easter egg e usando nome do usuario na mesa); Modo VIP ativa **Grimorio da Illy**, dedicatoria e brasao interativo da Tucana exclusivamente para a conta/chave VIP dela.
+  - [ ] Zero segredos expostos no repositorio, zero `any`, componentes `< 200` linhas e validacao limpa.
+
+---
+
+## [ ] TODO - TASK 12 - Valor Total do Deck e Faltantes via Precos TCGplayer (Serverless + Cache 24h)
+
+- **Status:** TODO
+- **Issue:** #11 (https://github.com/ainoolau/mana-e-dados/issues/11)
+- **Tier:** Orquestrador (Modelo Frontier)
+- **Criterios de Aceitacao:**
+  - [ ] Endpoint `api/card-prices.ts` consulta agregador de precos TCGplayer (USD) com rate limit por usuario/IP e cache compartilhado de 24h.
+  - [ ] `deckPricing.ts` calcula valor total do deck e valor estimado apenas das cartas faltantes (descontando `useCollectionStore`) com testes Vitest.
+  - [ ] `DeckValueCard` exibe valor total (US$), quanto falta gastar e mantem atalhos para LigaFAB (R$) e TCGplayer.
+  - [ ] Zero `any`, componentes `< 200` linhas e validacao limpa (`npm run typecheck`, `npm test -- --run`, `npm run build`).

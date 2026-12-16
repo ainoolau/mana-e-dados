@@ -1,4 +1,4 @@
-import { Sparkles, UserRound } from 'lucide-react';
+import { ArrowRightLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { useFabGameStore } from '../../stores/useFabGameStore';
@@ -6,38 +6,55 @@ import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { FloatingResourcePill } from './FloatingResourcePill';
 import { formatLifeDelta } from './lifeCounterHelpers';
+import { PlayerPaneHeader } from './PlayerPaneHeader';
 import { useLifeTouchZones } from './useLifeTouchZones';
 
 interface PlayerPaneProps {
   seat: PlayerSeat;
   rotated?: boolean;
+  roundTime: string;
+  turnTime: string;
+  isLowTime: boolean;
+  isExpired: boolean;
   onOpenSetup: (initialTab: 'match' | 'heroes') => void;
 }
 
 /**
- * Clean full-art 1v1 tabletop pane with left/right touch zones (tap +-1, hold +-5)
- * and progressive-disclosure floating Pitch/AP pill.
+ * Clean full-art 1v1 tabletop pane with dual-visibility round/turn clock,
+ * active-turn Pass Turn control, and optional progressive-disclosure Pitch/AP pill.
  */
-export function PlayerPane({ seat, rotated = false, onOpenSetup }: PlayerPaneProps) {
+export function PlayerPane({
+  seat,
+  rotated = false,
+  roundTime,
+  turnTime,
+  isLowTime,
+  isExpired,
+  onOpenSetup,
+}: PlayerPaneProps) {
   const player = useFabGameStore((state) => state.players[seat]);
   const opponentName = useFabGameStore((state) => state.opponentName);
+  const turnNumber = useFabGameStore((state) => state.turnNumber);
+  const activeSeat = useFabGameStore((state) => state.activeSeat);
+  const showPitchTracker = useFabGameStore((state) => state.showPitchTracker);
   const adjustLife = useFabGameStore((state) => state.adjustLife);
+  const passTurn = useFabGameStore((state) => state.passTurn);
   const [resourcesOpen, setResourcesOpen] = useState(false);
 
   const { pendingDelta, pulseSide, startPress, endPress, cancelPress } =
     useLifeTouchZones((delta) => adjustLife(seat, delta));
 
+  const isActiveTurn = activeSeat === seat;
   const seatTitle = seat === 'player' ? 'Illy' : opponentName.trim() || 'Oponente';
   const heroSubtitle = player.heroName?.trim() || 'Escolher herói';
-  const hasActiveResources = player.floatingPitch > 0 || player.actionPoints !== 1;
   const deltaText = formatLifeDelta(pendingDelta);
 
   return (
     <section
       aria-label={`Painel de vida: ${seatTitle}`}
-      className={`relative flex flex-1 min-h-0 w-full flex-col justify-between overflow-hidden select-none ${
+      className={`relative flex flex-1 min-h-0 w-full flex-col justify-between overflow-hidden select-none transition-shadow duration-300 ${
         rotated ? 'rotate-180' : 'rotate-0'
-      }`}
+      } ${isActiveTurn ? 'ring-1 ring-inset ring-gold/45' : ''}`}
     >
       {player.heroImageUrl && (
         <img
@@ -95,47 +112,23 @@ export function PlayerPane({ seat, rotated = false, onOpenSetup }: PlayerPanePro
         </button>
       </div>
 
-      <div className="pointer-events-none relative z-20 flex items-start justify-between px-3.5 pt-3">
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(15);
-            onOpenSetup(seat === 'opponent' ? 'match' : 'heroes');
-          }}
-          className="pointer-events-auto flex min-h-9 max-w-[68%] items-center gap-1.5 rounded-full border border-cashmere/15 bg-obsidian/65 px-3 py-1 text-left backdrop-blur-md transition-colors hover:border-gold/45 active:scale-95 touch-manipulation"
-        >
-          <UserRound className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-          <span className="truncate font-serif text-sm font-semibold text-cashmere">
-            {seatTitle}
-          </span>
-          <span className="text-muted">·</span>
-          <span className="truncate text-xs text-rose">{heroSubtitle}</span>
-        </button>
-
-        <button
-          type="button"
-          aria-label={`Abrir Pitch e AP de ${seatTitle}`}
-          aria-expanded={resourcesOpen}
-          onClick={() => {
-            triggerHaptic(15);
-            setResourcesOpen((prev) => !prev);
-          }}
-          className={`pointer-events-auto flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md transition-all active:scale-95 touch-manipulation ${
-            hasActiveResources || resourcesOpen
-              ? 'border-gold/55 bg-elevated/90 text-gold shadow-tactile'
-              : 'border-cashmere/15 bg-obsidian/65 text-muted hover:text-cashmere'
-          }`}
-        >
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          {hasActiveResources ? (
-            <span className="font-display tabular-nums">
-              {player.floatingPitch}P · {player.actionPoints}AP
-            </span>
-          ) : (
-            <span>Pitch</span>
-          )}
-        </button>
-      </div>
+      <PlayerPaneHeader
+        seat={seat}
+        seatTitle={seatTitle}
+        heroSubtitle={heroSubtitle}
+        roundTime={roundTime}
+        turnTime={turnTime}
+        turnNumber={turnNumber}
+        isActiveTurn={isActiveTurn}
+        isLowTime={isLowTime}
+        isExpired={isExpired}
+        showPitchTracker={showPitchTracker}
+        resourcesOpen={resourcesOpen}
+        floatingPitch={player.floatingPitch}
+        actionPoints={player.actionPoints}
+        onOpenSetup={onOpenSetup}
+        onToggleResources={() => setResourcesOpen((prev) => !prev)}
+      />
 
       <div className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center">
         <motion.span
@@ -143,11 +136,10 @@ export function PlayerPane({ seat, rotated = false, onOpenSetup }: PlayerPanePro
           initial={{ scale: 1.09 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 460, damping: 26 }}
-          className="font-display text-[clamp(4.4rem,18vw,6.25rem)] font-bold leading-none tracking-tight text-cashmere tabular-nums life-text-shadow"
+          className="font-display text-[clamp(4.2rem,17vw,6rem)] font-bold leading-none tracking-tight text-cashmere tabular-nums life-text-shadow"
         >
           {player.life}
         </motion.span>
-
         <div className="mt-1 h-6">
           <AnimatePresence>
             {deltaText && (
@@ -170,11 +162,29 @@ export function PlayerPane({ seat, rotated = false, onOpenSetup }: PlayerPanePro
         </div>
       </div>
 
-      <FloatingResourcePill
-        seat={seat}
-        isOpen={resourcesOpen}
-        onClose={() => setResourcesOpen(false)}
-      />
+      <div className="pointer-events-none relative z-20 flex min-h-12 items-center justify-center pb-2">
+        {isActiveTurn && (
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(20);
+              passTurn();
+            }}
+            className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border border-gold/65 bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide text-gold uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation"
+          >
+            <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Passar Turno</span>
+          </button>
+        )}
+      </div>
+
+      {showPitchTracker && (
+        <FloatingResourcePill
+          seat={seat}
+          isOpen={resourcesOpen}
+          onClose={() => setResourcesOpen(false)}
+        />
+      )}
     </section>
   );
 }

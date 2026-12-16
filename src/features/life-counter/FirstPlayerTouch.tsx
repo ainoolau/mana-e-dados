@@ -1,8 +1,13 @@
 import { useEffect } from 'react';
 import { Sparkles, X } from 'lucide-react';
+import { resolveStartingSeat } from '../../domain/turnRules';
+import type { PlayerSeat } from '../../types/fab';
+import { triggerHaptic } from '../../utils/haptics';
 import { useMultiTouchDraw } from './useMultiTouchDraw';
 
 interface FirstPlayerTouchProps {
+  opponentName?: string;
+  onSelectStarter: (seat: PlayerSeat) => void;
   onClose: () => void;
 }
 
@@ -14,9 +19,14 @@ const RING_PALETTE: readonly string[] = [
 ];
 
 /**
- * Full-screen multi-touch surface to randomly select the starting player.
+ * Full-screen multi-touch surface to randomly select the starting player
+ * and resolve FaB's official "go 1st or go 2nd" winner choice into Turn 1.
  */
-export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
+export function FirstPlayerTouch({
+  opponentName,
+  onSelectStarter,
+  onClose,
+}: FirstPlayerTouchProps) {
   const {
     activeList,
     result,
@@ -35,6 +45,23 @@ export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  const winnerSeat: PlayerSeat | null = result
+    ? result.winner.y < window.innerHeight / 2
+      ? 'opponent'
+      : 'player'
+    : null;
+  const winnerLabel =
+    winnerSeat === 'player' ? 'Illy' : opponentName?.trim() || 'Oponente';
+
+  const handleChooseOrder = (choice: 'first' | 'second') => {
+    if (!winnerSeat) {
+      return;
+    }
+    triggerHaptic(20);
+    onSelectStarter(resolveStartingSeat(winnerSeat, choice));
+    onClose();
+  };
 
   return (
     <div
@@ -58,9 +85,9 @@ export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
           <p className="text-xs text-muted">
             {result
               ? result.singleTouchNotice
-                ? 'Apenas 1 toque detectado — sorteio em modo de tela única.'
-                : 'Jogador inicial sorteado!'
-              : 'Mantenham os dedos na tela por 1,5s para sortear quem começa'}
+                ? 'Apenas 1 toque detectado — escolha abaixo quem inicia o Turno 1.'
+                : `Sorteio vencido por ${winnerLabel} — escolha quem vai primeiro.`
+              : 'Mantenham os dedos na tela por 1,5s para sortear quem escolhe'}
           </p>
         </div>
 
@@ -74,7 +101,7 @@ export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
         </button>
       </div>
 
-      <div className="pointer-events-none flex flex-1 flex-col items-center justify-center text-center">
+      <div className="pointer-events-none relative z-10 flex flex-1 flex-col items-center justify-center text-center">
         {result === null ? (
           <div className="rounded-xl border border-cashmere/10 bg-slate/70 px-5 py-4">
             <p className="font-display text-base font-semibold text-cashmere">
@@ -84,11 +111,33 @@ export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-gold/50 bg-slate/85 px-5 py-3 shadow-tactile">
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            className="pointer-events-auto w-full max-w-xs rounded-2xl border border-gold/55 bg-slate/90 p-4 shadow-jewel backdrop-blur-md"
+          >
             <p className="flex items-center justify-center gap-2 font-display text-lg font-bold text-gold">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <span>Começa a partida!</span>
+              <span>{winnerLabel} venceu o sorteio!</span>
             </p>
+            <p className="mt-1 text-xs text-muted">
+              Defina a ordem oficial do Turno 1:
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={() => handleChooseOrder('first')}
+                className="min-h-12 w-full rounded-xl border border-gold/50 bg-thyme px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors hover:bg-thyme-hover active:scale-95 touch-manipulation"
+              >
+                Começar (Ir 1º)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChooseOrder('second')}
+                className="min-h-12 w-full rounded-xl border border-cashmere/20 bg-elevated px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors hover:border-gold/45 active:scale-95 touch-manipulation"
+              >
+                Ir 2º
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -119,7 +168,7 @@ export function FirstPlayerTouch({ onClose }: FirstPlayerTouchProps) {
           <button
             type="button"
             onClick={resetDraw}
-            className="min-h-12 flex-1 rounded-lg bg-thyme px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors duration-100 hover:bg-thyme-hover active:scale-95 touch-manipulation"
+            className="min-h-12 flex-1 rounded-lg border border-cashmere/15 bg-elevated px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors hover:border-gold/45 active:scale-95 touch-manipulation"
           >
             Sortear Novamente
           </button>

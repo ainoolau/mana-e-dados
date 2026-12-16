@@ -23,6 +23,15 @@ export interface LifeHistoryEntry {
   delta: number;
   opponentLife: number;
   playerLife: number;
+  turnNumber: number;
+  activeSeat: PlayerSeat;
+}
+
+export interface TurnLogEntry {
+  turnNumber: number;
+  seat: PlayerSeat;
+  durationSeconds: number;
+  endedAt: string;
 }
 
 export interface FabCard {

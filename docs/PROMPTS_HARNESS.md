@@ -335,3 +335,83 @@ Objetivo:
    - Validar build e saida em dist/ (dist/sw.js, dist/manifest.webmanifest, dist/staticwebapp.config.json).
    - Rodar: npm run typecheck && npm test -- --run && npm run build
 ```
+
+---
+
+## TASK 08 - Mesa V3: Contador de Turnos, Tempo por Turno, Visao Dupla e Sorteio Integrado
+
+- **Tier de Modelo:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Leitura Minima Obrigatoria:**
+  - `docs/SPEC.md`
+  - `.agent/skills/fab-tabletop-ux/SKILL.md`
+  - `.agent/skills/boutique-web-design/SKILL.md`
+- **Arquivos Alvo:**
+  - `src/types/fab.ts`
+  - `src/domain/turnRules.ts`
+  - `src/domain/turnRules.test.ts`
+  - `src/stores/useFabGameStore.ts`
+  - `src/stores/useFabGameStore.test.ts`
+  - `src/features/life-counter/useRoundTimer.ts`
+  - `src/features/life-counter/PlayerPane.tsx`
+  - `src/features/life-counter/CenterControlsBar.tsx`
+  - `src/features/life-counter/FirstPlayerTouch.tsx`
+  - `src/features/life-counter/LifeHistoryModal.tsx`
+  - `src/features/life-counter/MatchTabPanel.tsx`
+  - `src/features/life-counter/FabLifeCounter.tsx`
+- **Validacao:** `npm run typecheck && npm test -- --run`
+
+### Prompt Pronto para Copiar e Colar
+
+```text
+Voce e o Executor Principal implementando a TASK 08 do Grimorio FaB / Grimorio da Illy.
+Leia docs/SPEC.md (secao V3), .agent/skills/fab-tabletop-ux/SKILL.md e .agent/skills/boutique-web-design/SKILL.md.
+Implemente contador de turnos (turnNumber, activeSeat, turnLogs, duracao de cada turno), substitua o botao fixo de Pitch na mesa pelo indicador/acao de Turno (mantendo Pitch opcional em configuracoes), exiba tempo da partida + turno + tempo do turno visiveis para ambos os jogadores (incluindo o lado rotate-180), conecte o vencedor de FirstPlayerTouch (escolher Ir 1o ou Ir 2o) ao Turno 1 e agrupe o LifeHistoryModal por turno com duracao. Escreva testes Vitest para turnRules e useFabGameStore.
+```
+
+---
+
+## TASK 09 - Sideboard no DeckBuilder, Minha Colecao e Cartas Faltantes
+
+- **Tier de Modelo:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Leitura Minima Obrigatoria:**
+  - `docs/SPEC.md`
+  - `.agent/skills/fab-swa-rules/SKILL.md`
+  - `.agent/skills/boutique-web-design/SKILL.md`
+- **Arquivos Alvo:**
+  - `src/types/fab.ts`, `src/domain/deckMath.ts`, `src/domain/collectionMath.ts`, `src/stores/useDeckStore.ts`, `src/stores/useCollectionStore.ts`, `src/features/card-dex/*`
+- **Validacao:** `npm run typecheck && npm test -- --run`
+
+---
+
+## TASK 10 - Importador de Decks do Fabrary (Link + Texto) e Guia de Deck
+
+- **Tier de Modelo:** Executor Principal (Flash / DeepSeek / Qwen-Coder)
+- **Leitura Minima Obrigatoria:**
+  - `docs/SPEC.md`
+  - `.agent/skills/fab-swa-rules/SKILL.md`
+- **Arquivos Alvo:**
+  - `src/domain/fabraryParser.ts`, `api/import-fabrary.ts`, `src/services/fabraryImporter.ts`, `src/features/card-dex/ImportDeckModal.tsx`, `src/features/card-dex/DeckGuidePanel.tsx`
+- **Validacao:** `npm run typecheck && npm test -- --run`
+
+---
+
+## TASK 11 - Login, Cloud Sync, Seguranca RLS (Supabase) e Modo VIP da Illy vs Grimorio FaB
+
+- **Tier de Modelo:** Orquestrador (Modelo Frontier)
+- **Leitura Minima Obrigatoria:**
+  - `docs/SPEC.md`
+  - `.agent/skills/boutique-web-design/SKILL.md`
+- **Arquivos Alvo:**
+  - `supabase/schema.sql`, `src/services/supabaseClient.ts`, `src/stores/useAuthStore.ts`, `src/services/cloudSync.ts`, `src/features/auth/AuthModal.tsx`, `src/components/AppShell.tsx`, `src/features/about/AboutModal.tsx`
+- **Validacao:** `npm run typecheck && npm test -- --run && npm run build`
+
+---
+
+## TASK 12 - Valor Total do Deck e Faltantes via Precos TCGplayer (Serverless + Cache 24h)
+
+- **Tier de Modelo:** Orquestrador (Modelo Frontier)
+- **Leitura Minima Obrigatoria:**
+  - `docs/SPEC.md`
+- **Arquivos Alvo:**
+  - `api/card-prices.ts`, `src/domain/deckPricing.ts`, `src/services/cardPriceService.ts`, `src/features/card-dex/DeckValueCard.tsx`
+- **Validacao:** `npm run typecheck && npm test -- --run && npm run build`

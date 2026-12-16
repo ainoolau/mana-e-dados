@@ -8,6 +8,11 @@ describe('useFabGameStore', () => {
       customStartingLife: 40,
       opponentName: '',
       lifeHistory: [],
+      turnNumber: 1,
+      activeSeat: 'player',
+      turnStartedAt: 1_000_000,
+      turnLogs: [],
+      showPitchTracker: false,
       players: {
         player: {
           life: 40,
@@ -124,5 +129,72 @@ describe('useFabGameStore', () => {
     store.resetMatch('custom', 35);
     expect(useFabGameStore.getState().format).toBe('custom');
     expect(useFabGameStore.getState().players.player.life).toBe(35);
+    expect(useFabGameStore.getState().turnNumber).toBe(1);
+    expect(useFabGameStore.getState().turnLogs).toHaveLength(0);
+  });
+
+  it('sets starting seat cleanly for Turn 1', () => {
+    const store = useFabGameStore.getState();
+    store.passTurn(1_045_000);
+    expect(useFabGameStore.getState().turnNumber).toBe(2);
+
+    store.setStartingSeat('opponent');
+    const state = useFabGameStore.getState();
+    expect(state.activeSeat).toBe('opponent');
+    expect(state.turnNumber).toBe(1);
+    expect(state.turnLogs).toHaveLength(0);
+  });
+
+  it('passes turn, logs duration, alternates seat, and resets ended seat resources', () => {
+    const store = useFabGameStore.getState();
+    store.adjustFloatingPitch('player', 3);
+    store.adjustActionPoints('player', 1);
+    store.adjustTurnDamage('player', 8);
+
+    store.passTurn(1_042_000);
+    let state = useFabGameStore.getState();
+    expect(state.turnNumber).toBe(2);
+    expect(state.activeSeat).toBe('opponent');
+    expect(state.turnStartedAt).toBe(1_042_000);
+    expect(state.turnLogs).toHaveLength(1);
+    expect(state.turnLogs[0]).toMatchObject({
+      turnNumber: 1,
+      seat: 'player',
+      durationSeconds: 42,
+    });
+    expect(state.players.player.floatingPitch).toBe(0);
+    expect(state.players.player.actionPoints).toBe(1);
+    expect(state.players.player.turnDamage).toBe(0);
+
+    store.passTurn(1_117_000);
+    state = useFabGameStore.getState();
+    expect(state.turnNumber).toBe(3);
+    expect(state.activeSeat).toBe('player');
+    expect(state.turnLogs).toHaveLength(2);
+    expect(state.turnLogs[1]).toMatchObject({
+      turnNumber: 2,
+      seat: 'opponent',
+      durationSeconds: 75,
+    });
+  });
+
+  it('records turnNumber and activeSeat on life history entries and avoids cross-turn coalescing', () => {
+    const store = useFabGameStore.getState();
+    store.adjustLife('opponent', -4);
+    store.passTurn(1_030_000);
+    store.adjustLife('opponent', -2);
+
+    const history = useFabGameStore.getState().lifeHistory;
+    expect(history).toHaveLength(2);
+    expect(history[0]?.turnNumber).toBe(2);
+    expect(history[0]?.activeSeat).toBe('opponent');
+    expect(history[1]?.turnNumber).toBe(1);
+    expect(history[1]?.activeSeat).toBe('player');
+  });
+
+  it('toggles optional pitch tracker visibility', () => {
+    expect(useFabGameStore.getState().showPitchTracker).toBe(false);
+    useFabGameStore.getState().setShowPitchTracker(true);
+    expect(useFabGameStore.getState().showPitchTracker).toBe(true);
   });
 });

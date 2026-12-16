@@ -2,7 +2,8 @@ import { Feather, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { triggerHaptic } from '../../utils/haptics';
-import { formatLifeDelta } from './lifeCounterHelpers';
+import { LifeHistoryList } from './LifeHistoryList';
+import { TurnLogsStrip } from './TurnLogsStrip';
 
 interface LifeHistoryModalProps {
   isOpen: boolean;
@@ -11,7 +12,8 @@ interface LifeHistoryModalProps {
 }
 
 /**
- * Side-by-side chronological life history sheet with direct handoff to Illy's matchup journal.
+ * Side-by-side chronological life history sheet with turn badges, turn duration strip,
+ * and direct handoff to Illy's matchup journal.
  */
 export function LifeHistoryModal({
   isOpen,
@@ -21,6 +23,9 @@ export function LifeHistoryModal({
   const players = useFabGameStore((state) => state.players);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const lifeHistory = useFabGameStore((state) => state.lifeHistory);
+  const turnLogs = useFabGameStore((state) => state.turnLogs);
+  const turnNumber = useFabGameStore((state) => state.turnNumber);
+  const activeSeat = useFabGameStore((state) => state.activeSeat);
   const clearLifeHistory = useFabGameStore((state) => state.clearLifeHistory);
 
   const ordered = [...lifeHistory].reverse();
@@ -44,7 +49,7 @@ export function LifeHistoryModal({
             exit={{ y: 24, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[82dvh] w-full max-w-md flex-col rounded-3xl border border-gold/35 bg-slate p-5 shadow-jewel"
+            className="flex max-h-[84dvh] w-full max-w-md flex-col rounded-3xl border border-gold/35 bg-slate p-5 shadow-jewel"
           >
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -55,7 +60,7 @@ export function LifeHistoryModal({
                   Histórico de Vida
                 </h2>
                 <p className="text-xs text-muted">
-                  Registro da partida para conferir dano entre turnos
+                  Registro da partida por turno para conferir dano
                 </p>
               </div>
               <button
@@ -104,51 +109,18 @@ export function LifeHistoryModal({
               </div>
             </div>
 
-            <div className="mt-3 flex-1 overflow-y-auto rounded-2xl border border-cashmere/10 bg-obsidian/45 p-3">
-              <div className="grid grid-cols-2 border-b border-cashmere/10 pb-2 text-center font-display text-sm font-semibold text-muted tabular-nums">
-                <span>Inicial: {players.player.startingLife}</span>
-                <span>Inicial: {players.opponent.startingLife}</span>
-              </div>
+            <TurnLogsStrip
+              turnLogs={turnLogs}
+              currentTurn={turnNumber}
+              activeSeat={activeSeat}
+              opponentName={opponentName}
+            />
 
-              {ordered.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted">
-                  As alterações de vida aparecerão aqui automaticamente.
-                </p>
-              ) : (
-                <ul className="mt-2 space-y-1.5">
-                  {ordered.map((entry) => {
-                    const deltaLabel = formatLifeDelta(entry.delta);
-                    const deltaColor =
-                      entry.delta > 0 ? 'text-heal-teal' : 'text-pitch-red';
-                    return (
-                      <li
-                        key={entry.id}
-                        className="grid grid-cols-2 items-center rounded-xl bg-slate/65 px-3 py-2 text-center font-display text-sm tabular-nums"
-                      >
-                        <div className="flex items-center justify-center gap-1.5">
-                          <span className="font-bold text-cashmere">{entry.playerLife}</span>
-                          {entry.seat === 'player' && deltaLabel && (
-                            <span className={`text-xs font-semibold ${deltaColor}`}>
-                              ({deltaLabel})
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-center gap-1.5">
-                          <span className="font-bold text-cashmere">
-                            {entry.opponentLife}
-                          </span>
-                          {entry.seat === 'opponent' && deltaLabel && (
-                            <span className={`text-xs font-semibold ${deltaColor}`}>
-                              ({deltaLabel})
-                            </span>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            <LifeHistoryList
+              entries={ordered}
+              playerStartingLife={players.player.startingLife}
+              opponentStartingLife={players.opponent.startingLife}
+            />
 
             <div className="mt-4 flex items-center gap-2">
               {lifeHistory.length > 0 && (

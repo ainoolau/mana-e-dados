@@ -11,12 +11,14 @@ import {
   getPitchResourceValue,
   getStartingLifeForFormat,
 } from '../domain/fabRules';
+import { getOppositeSeat } from '../domain/turnRules';
 import type {
   FabFormat,
   LifeHistoryEntry,
   PitchValue,
   PlayerSeat,
   PlayerTableState,
+  TurnLogEntry,
 } from '../types/fab';
 
 export interface HeroSelectionInput {
@@ -32,6 +34,11 @@ export interface FabGameState {
   opponentName: string;
   players: Record<PlayerSeat, PlayerTableState>;
   lifeHistory: LifeHistoryEntry[];
+  turnNumber: number;
+  activeSeat: PlayerSeat;
+  turnStartedAt: number;
+  turnLogs: TurnLogEntry[];
+  showPitchTracker: boolean;
 
   adjustLife: (seat: PlayerSeat, delta: number) => void;
   setPlayerStartingLife: (seat: PlayerSeat, startingLife: number) => void;
@@ -43,6 +50,9 @@ export interface FabGameState {
   adjustActionPoints: (seat: PlayerSeat, delta: number) => void;
   adjustTurnDamage: (seat: PlayerSeat, delta: number) => void;
   resetTurn: (seat?: PlayerSeat) => void;
+  setStartingSeat: (seat: PlayerSeat) => void;
+  passTurn: (nowMs?: number) => void;
+  setShowPitchTracker: (enabled: boolean) => void;
   resetMatch: (format: FabFormat, customLife?: number) => void;
   clearLifeHistory: () => void;
 }
@@ -61,6 +71,8 @@ function appendLifeHistory(
   delta: number,
   opponentLife: number,
   playerLife: number,
+  turnNumber: number,
+  activeSeat: PlayerSeat,
 ): LifeHistoryEntry[] {
   const now = Date.now();
   const latest = history[0];
@@ -68,6 +80,8 @@ function appendLifeHistory(
   if (
     latest &&
     latest.seat === seat &&
+    (latest.turnNumber ?? turnNumber) === turnNumber &&
+    (latest.activeSeat ?? activeSeat) === activeSeat &&
     now - Date.parse(latest.timestamp) <= COALESCE_WINDOW_MS
   ) {
     const mergedDelta = latest.delta + delta;
@@ -80,6 +94,8 @@ function appendLifeHistory(
       delta: mergedDelta,
       opponentLife,
       playerLife,
+      turnNumber,
+      activeSeat,
     };
     return [updated, ...history.slice(1)];
   }
@@ -91,6 +107,8 @@ function appendLifeHistory(
     delta,
     opponentLife,
     playerLife,
+    turnNumber,
+    activeSeat,
   };
 
   return [nextEntry, ...history].slice(0, MAX_LIFE_HISTORY);
@@ -126,6 +144,11 @@ export const useFabGameStore = create<FabGameState>()(
       opponentName: '',
       players: buildInitialPlayers(20),
       lifeHistory: [],
+      turnNumber: 1,
+      activeSeat: 'player',
+      turnStartedAt: Date.now(),
+      turnLogs: [],
+      showPitchTracker: false,
 
       adjustLife: (seat, delta) =>
         set((state) => {
@@ -152,6 +175,8 @@ export const useFabGameStore = create<FabGameState>()(
               actualDelta,
               nextPlayers.opponent.life,
               nextPlayers.player.life,
+              state.turnNumber,
+              state.activeSeat,
             ),
           };
         }),
@@ -286,6 +311,48 @@ export const useFabGameStore = create<FabGameState>()(
           };
         }),
 
+      setStartingSeat: (seat) =>
+        set((state) => ({
+          activeSeat: seat,
+          turnNumber: 1,
+          turnStartedAt: Date.now(),
+          turnLogs: [],
+          players: {
+            opponent: createResetTurnState(state.players.opponent),
+            player: createResetTurnState(state.players.player),
+          },
+        })),
+
+      passTurn: (nowMs) =>
+        set((state) => {
+          const effectiveNow =
+            typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
+          const durationSeconds = Math.max(
+            0,
+            Math.round((effectiveNow - state.turnStartedAt) / 1000),
+          );
+          const endedSeat = state.activeSeat;
+          const entry: TurnLogEntry = {
+            turnNumber: state.turnNumber,
+            seat: endedSeat,
+            durationSeconds,
+            endedAt: new Date(effectiveNow).toISOString(),
+          };
+
+          return {
+            turnNumber: state.turnNumber + 1,
+            activeSeat: getOppositeSeat(endedSeat),
+            turnStartedAt: effectiveNow,
+            turnLogs: [...state.turnLogs, entry],
+            players: {
+              ...state.players,
+              [endedSeat]: createResetTurnState(state.players[endedSeat]),
+            },
+          };
+        }),
+
+      setShowPitchTracker: (enabled) => set({ showPitchTracker: enabled }),
+
       resetMatch: (format, customLife) =>
         set((state) => {
           const startingLife = getStartingLifeForFormat(format, customLife);
@@ -295,6 +362,10 @@ export const useFabGameStore = create<FabGameState>()(
               format === 'custom' ? startingLife : state.customStartingLife,
             players: buildInitialPlayers(startingLife, state.players),
             lifeHistory: [],
+            turnNumber: 1,
+            activeSeat: 'player',
+            turnStartedAt: Date.now(),
+            turnLogs: [],
           };
         }),
 
@@ -303,6 +374,45 @@ export const useFabGameStore = create<FabGameState>()(
     {
       name: FAB_GAME_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<FabGameState> | undefined;
+        if (!persisted) {
+          return currentState;
+        }
+        const safeHistory: LifeHistoryEntry[] = Array.isArray(persisted.lifeHistory)
+          ? persisted.lifeHistory.map((entry) => ({
+              ...entry,
+              turnNumber: typeof entry.turnNumber === 'number' ? entry.turnNumber : 1,
+              activeSeat:
+                entry.activeSeat === 'opponent' || entry.activeSeat === 'player'
+                  ? entry.activeSeat
+                  : entry.seat,
+            }))
+          : currentState.lifeHistory;
+
+        return {
+          ...currentState,
+          ...persisted,
+          turnNumber:
+            typeof persisted.turnNumber === 'number' && persisted.turnNumber >= 1
+              ? persisted.turnNumber
+              : 1,
+          activeSeat:
+            persisted.activeSeat === 'opponent' || persisted.activeSeat === 'player'
+              ? persisted.activeSeat
+              : 'player',
+          turnStartedAt:
+            typeof persisted.turnStartedAt === 'number' && persisted.turnStartedAt > 0
+              ? persisted.turnStartedAt
+              : Date.now(),
+          turnLogs: Array.isArray(persisted.turnLogs) ? persisted.turnLogs : [],
+          showPitchTracker:
+            typeof persisted.showPitchTracker === 'boolean'
+              ? persisted.showPitchTracker
+              : false,
+          lifeHistory: safeHistory,
+        };
+      },
     },
   ),
 );

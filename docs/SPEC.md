@@ -163,3 +163,38 @@
 3. `npm run build` gera bundle de producao com `dist/sw.js`, `dist/manifest.webmanifest` e `dist/staticwebapp.config.json`.
 4. Toda navegacao principal (Mesa, Cartas & Decks, Anotacoes, Dados) funciona em `360px` de largura sem overflow horizontal.
 5. Nenhum arquivo `.md` do repositorio contem emojis.
+
+---
+
+## 7. Evolucao V3 - Grimorio FaB (Modo Publico) + Grimorio da Illy (Modo VIP)
+
+A V3 expande o PWA para uso real em mesas presenciais e compartilhamento seguro com amigos, mantendo o modo VIP exclusivo da Illy separado do modo publico:
+
+### Identidade Dupla (Publico vs VIP)
+- **Modo Publico (padrao para amigos):** nome **Grimorio FaB**, assento usa nome do perfil logado ou `"Voce"`, sem dedicatoria nem easter egg da Tucana.
+- **Modo VIP da Illy:** ativado por perfil VIP autenticado (`is_vip` no Supabase) ou chave privada local, liberando **Grimorio da Illy**, assento `"Illy"`, dedicatoria *"Para a minha Manoi"* e o brasao interativo da Tucana.
+
+### Onda 1 - Mesa Competitiva, Colecao e Fabrary (TASK 08 a TASK 10)
+- **TASK 08 (`FabLifeCounter` V3 - Turnos & Visibilidade Dupla):**
+  - Substitui o botao de `Pitch` na tela principal pelo **Contador de Turnos** (`Turno 1`, `Turno 2`, ...) com indicador de jogador ativo e acao **"Passar Turno"**.
+  - Integracao direta com `FirstPlayerTouch`: quem vence o sorteio escolhe ir 1o ou 2o, iniciando automaticamente o Turno 1 para o jogador inicial definido.
+  - **Visibilidade dupla na mesa:** ambos os lados (incluindo o lado rotacionado `180deg` do oponente) visualizam o **Relogio da Partida** (`50:00` CC / `30:00` Blitz), o **Numero do Turno** e o **Tempo do Turno Atual** (`MM:SS`).
+  - **Historico de Vida por Turno:** agrupa alteracoes de vida por turno, registrando quem atuou e a duracao do turno, com exportacao direta do resumo para o Diario de Matchups.
+  - Floating Pitch e AP passam a ser opcionais (ativaveis em configuracoes da mesa) para preservar limpeza visual.
+- **TASK 09 (Sideboard, Minha Colecao e Faltantes do Deck):**
+  - Adiciona a 4a secao de deck no `DeckBuilder`: **`sideboard`** (Inventario/Sideboard de Flesh and Blood).
+  - Cria `useCollectionStore` (`localStorage` + futuro sync): controle de quantas copias a jogadora ja possui de cada carta (chave por `cardId` e nome/pitch), editavel direto no deck ou na busca (`Tenho 2/3`).
+  - Painel automatico **"O que falta no deck"** listando cartas faltantes por quantidade e pitch + botao para copiar lista de compras.
+- **TASK 10 (Importador Fabrary + Guia do Deck):**
+  - Parser puro de listas exportadas do Fabrary (Hero, Equipment, Main Deck, Sideboard/Inventory e Pitch `(1)/(2)/(3)`) resolvendo cartas na GoAgain API.
+  - Funcao serverless Vercel (`/api/import-fabrary`) com validacao estrita de dominio (`https://fabrary.net/decks/<id>`) e rate limit, com fallback orientando colagem de texto caso o deck seja privado ou indisponivel.
+  - Armazena `sourceUrl` (link original do Fabrary) e `guideNotes` (guia/plano de sideboard) dentro de cada `FabDeck`.
+
+### Onda 2 - Multi-Usuario Seguro e Precos TCGplayer (TASK 11 e TASK 12)
+- **TASK 11 (Auth, Cloud Sync & Modo VIP via Supabase):**
+  - Integracao com Supabase Auth (Google / Magic Link) mantendo modo convidado 100% offline-first.
+  - Schema SQL com Row Level Security (`auth.uid() = user_id`) em `profiles`, `decks`, `collection_items`, `opponents` e `matchup_entries`.
+  - Sincronizacao em segundo plano quando autenticado e online + ativacao do Modo VIP da Illy via `profiles.is_vip`.
+- **TASK 12 (Valor Total do Deck & Faltantes via API de Precos + Cache 24h):**
+  - Endpoint serverless `/api/card-prices` na Vercel protegido por JWT/rate limit com cache compartilhado de 24h no Supabase, consultando agregador de precos TCGplayer (USD).
+  - Exibe na aba de Decks o **Valor Total do Deck (US$)** e o **Valor Estimado das Cartas Faltantes**, preservando links diretos para LigaFAB (R$) e TCGplayer.
