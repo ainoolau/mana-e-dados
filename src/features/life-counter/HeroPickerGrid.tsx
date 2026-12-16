@@ -9,6 +9,7 @@ import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 
 interface HeroPickerGridProps {
+  initialSeat?: PlayerSeat;
   onHeroApplied: () => void;
 }
 
@@ -17,12 +18,12 @@ type FormatFilter = 'all' | 'CC' | 'Blitz';
 /**
  * Auto-updating visual hero selector loading every released Flesh and Blood hero from GoAgain API.
  */
-export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
+export function HeroPickerGrid({ initialSeat = 'player', onHeroApplied }: HeroPickerGridProps) {
   const players = useFabGameStore((state) => state.players);
   const setPlayerHero = useFabGameStore((state) => state.setPlayerHero);
   const brand = useBrandIdentity();
 
-  const [targetSeat, setTargetSeat] = useState<PlayerSeat>('player');
+  const [targetSeat, setTargetSeat] = useState<PlayerSeat>(initialSeat);
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
   const [applyHeroHp, setApplyHeroHp] = useState(true);
