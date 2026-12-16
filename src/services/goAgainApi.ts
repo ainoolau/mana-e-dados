@@ -1,5 +1,10 @@
 import { get, set } from 'idb-keyval';
 import type { CardLegality, FabCard, PitchValue } from '../types/fab';
+import {
+  buildCardImageFallbacks,
+  buildHeroFullArtUrls,
+  normalizeCardImageUrl,
+} from '../utils/cardImage';
 
 export interface CardSearchQuery {
   name?: string;
@@ -19,8 +24,8 @@ export interface CardSearchResult {
 }
 
 export const GO_AGAIN_CARDS_ENDPOINT = 'https://api.goagain.dev/v1/cards';
-export const CARD_CATALOG_CACHE_KEY = 'fab-cards-catalog-v1';
-export const ALL_HEROES_CACHE_KEY = 'fab-all-heroes-v1';
+export const CARD_CATALOG_CACHE_KEY = 'fab-cards-catalog-v3';
+export const ALL_HEROES_CACHE_KEY = 'fab-all-heroes-v3';
 const HERO_CACHE_TTL_MS = 1000 * 60 * 60 * 24;
 
 export interface CachedHeroesPayload {
@@ -110,7 +115,7 @@ function readStringList(record: Record<string, unknown>, arrayKeys: string[], fa
 }
 
 function readImageUrl(record: Record<string, unknown>): string | undefined {
-  const direct = readString(record, ['imageUrl', 'image_url', 'image']);
+  const direct = normalizeCardImageUrl(readString(record, ['imageUrl', 'image_url', 'image']));
   if (direct) {
     return direct;
   }
@@ -119,7 +124,9 @@ function readImageUrl(record: Record<string, unknown>): string | undefined {
   if (Array.isArray(printings)) {
     for (const item of printings) {
       if (isRecord(item)) {
-        const printingUrl = readString(item, ['image_url', 'imageUrl', 'image']);
+        const printingUrl = normalizeCardImageUrl(
+          readString(item, ['image_url', 'imageUrl', 'image']),
+        );
         if (printingUrl) {
           return printingUrl;
         }
@@ -128,6 +135,81 @@ function readImageUrl(record: Record<string, unknown>): string | undefined {
   }
 
   return undefined;
+}
+
+function readCardImageFallbacks(
+  record: Record<string, unknown>,
+  primaryUrl?: string,
+): string[] | undefined {
+  const direct = record.imageFallbacks;
+  if (Array.isArray(direct)) {
+    const normalized = direct
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => normalizeCardImageUrl(item))
+      .filter((item): item is string => Boolean(item));
+    if (normalized.length > 0) return normalized;
+  }
+
+  const printings = record.printings;
+  if (!Array.isArray(printings)) return undefined;
+
+  const printingIds: string[] = [];
+  const cardUrls: string[] = [];
+  for (const item of printings) {
+    if (!isRecord(item)) continue;
+    const pid = readString(item, ['id']);
+    if (pid) printingIds.push(pid);
+    const img = normalizeCardImageUrl(readString(item, ['image_url', 'imageUrl', 'image']));
+    if (img) cardUrls.push(img);
+  }
+
+  const fallbacks = buildCardImageFallbacks(printingIds, cardUrls, primaryUrl);
+  return fallbacks.length > 0 ? fallbacks : undefined;
+}
+
+function readHeroArtUrls(record: Record<string, unknown>, types: string[]): string[] | undefined {
+  const isHero = types.some((t) => t.trim().toLowerCase() === 'hero');
+  if (!isHero) return undefined;
+
+  const directList = record.heroArtUrls;
+  if (Array.isArray(directList)) {
+    const normalized = directList
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => normalizeCardImageUrl(item))
+      .filter((item): item is string => Boolean(item));
+    if (normalized.length > 0) return normalized;
+  }
+
+  const printings = record.printings;
+  if (!Array.isArray(printings)) return undefined;
+
+  const printingIds: string[] = [];
+  const marvelCardUrls: string[] = [];
+  const standardCardUrls: string[] = [];
+
+  for (const item of printings) {
+    if (!isRecord(item)) continue;
+    const printingId = readString(item, ['id']);
+    if (printingId) printingIds.push(printingId);
+
+    const img = normalizeCardImageUrl(readString(item, ['image_url', 'imageUrl', 'image']));
+    if (!img) continue;
+
+    const rarity = readString(item, ['rarity'])?.toUpperCase();
+    const artVars = Array.isArray(item.art_variations)
+      ? item.art_variations.map((v) => String(v).toUpperCase())
+      : [];
+    const isFullOrMarvel = rarity === 'V' || artVars.includes('FA') || artVars.includes('EA');
+
+    if (isFullOrMarvel) {
+      marvelCardUrls.push(img);
+    } else {
+      standardCardUrls.push(img);
+    }
+  }
+
+  const urls = buildHeroFullArtUrls(printingIds, [...marvelCardUrls, ...standardCardUrls]);
+  return urls.length > 0 ? urls : undefined;
 }
 
 function readTcgplayerUrl(record: Record<string, unknown>): string | undefined {
@@ -240,6 +322,8 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
     'text',
   ]);
   const imageUrl = readImageUrl(raw);
+  const imageFallbacks = readCardImageFallbacks(raw, imageUrl);
+  const heroArtUrls = readHeroArtUrls(raw, types);
   const tcgplayerUrl = readTcgplayerUrl(raw);
   const health = readNullableInt(raw, ['health']);
 
@@ -256,6 +340,8 @@ export function normalizeFabCard(raw: unknown): FabCard | null {
     rulesText,
     legalities: readLegalities(raw),
     imageUrl,
+    ...(imageFallbacks ? { imageFallbacks } : {}),
+    ...(heroArtUrls ? { heroArtUrls } : {}),
     ...(tcgplayerUrl ? { tcgplayerUrl } : {}),
   };
 }
@@ -332,7 +418,7 @@ export function buildQueryCacheKey(query: CardSearchQuery): string {
     legalIn: query.legalIn ?? '',
     offset: query.offset ?? 0,
   };
-  return `fab-cards-query:${JSON.stringify(normalized)}`;
+  return `fab-cards-query-v3:${JSON.stringify(normalized)}`;
 }
 
 /**
@@ -527,7 +613,7 @@ export async function fetchAllHeroes(signal?: AbortSignal): Promise<{
       const payload: unknown = await response.json();
       const pageCards = normalizeGoAgainPayload(payload);
       for (const card of pageCards) {
-        if (card.imageUrl) {
+        if (card.imageUrl || (card.heroArtUrls && card.heroArtUrls.length > 0)) {
           collected.set(card.id, card);
         }
       }

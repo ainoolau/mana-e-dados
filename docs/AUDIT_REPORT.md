@@ -39,5 +39,8 @@
 | `DeckMissingPanel` / `DeckSectionList` / `DeckBuilderPanel` | Corrigida ambiguidade visual de botoes verdes `Tenho` em cartas faltantes; agora cartas com 0 copias mostram `Faltam Xx` / `+ Ja tenho` neutro e so ficam verdes quando marcadas como possuidas. |
 | `DiceRoller` | Adicionada animacao fisica de mola (`motion.div`) no numero sorteado a cada rolagem e subtitulo enxuto. |
 | `OpponentListPanel` | Botoes de cabecalho compactados (`Confronto` / `Oponente`) mantendo altura minima `>= 48px` (`min-h-12`) sem quebra desajeitada em telas estreitas. |
-| `PlayerPane` | Botao `Passar Turno` ajustado para `min-h-12` (`48px`) garantindo ergonomia padrao em mesa. |
+| `PlayerPane` | Botao `Passar Turno` ajustado para `min-h-12` (`48px`) garantindo ergonomia padrao em mesa e Full Art de heroi em destaque com contraste preservado. |
+| `LobbyHeroCards` / `HeroPickerGrid` | Cards clicaveis com Full Art para trocar diretamente o heroi da esquerda (jogador) ou da direita (oponente) sem etapas extras. |
+| `ResilientHeroArt` / `cardImage.ts` | Correcao do CDN antigo `cloudfront.net` para S3 ativo + fallback automatico para `content.fabrary.net/cards/<ID>.webp` em cartas/herois com `403`. |
+| `AuthModal` / `AboutModal` / `privacidade.html` | Aviso objetivo de seguranca e LGPD esclarecendo que senhas e credenciais Google nao sao acessadas nem salvas pelo app. |
 | Modularidade | Todos os componentes `.tsx` verificados abaixo do limite de 200 linhas. |

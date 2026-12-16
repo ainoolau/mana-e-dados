@@ -6,7 +6,7 @@ import { ThemePalettePicker } from '../../components/ThemePalettePicker';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
-import type { FabFormat } from '../../types/fab';
+import type { FabFormat, PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { HeroPickerGrid } from './HeroPickerGrid';
 import { MatchTabPanel } from './MatchTabPanel';
@@ -16,6 +16,7 @@ export type SetupSheetTab = 'match' | 'heroes' | 'themes';
 interface MatchSetupSheetProps {
   isOpen: boolean;
   initialTab: SetupSheetTab;
+  initialHeroSeat?: PlayerSeat;
   onClose: () => void;
   onResetTimer: (format: FabFormat) => void;
   onRematch: () => void;
@@ -27,6 +28,7 @@ interface MatchSetupSheetProps {
 export function MatchSetupSheet({
   isOpen,
   initialTab,
+  initialHeroSeat = 'player',
   onClose,
   onResetTimer,
   onRematch,
@@ -135,7 +137,13 @@ export function MatchSetupSheet({
                 />
               )}
 
-              {tab === 'heroes' && <HeroPickerGrid onHeroApplied={onClose} />}
+              {tab === 'heroes' && (
+                <HeroPickerGrid
+                  key={initialHeroSeat}
+                  initialSeat={initialHeroSeat}
+                  onHeroApplied={onClose}
+                />
+              )}
 
               {tab === 'themes' && (
                 <div className="space-y-2.5">

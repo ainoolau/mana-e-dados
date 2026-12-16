@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react';
+import { ResilientHeroArt } from '../../components/ResilientHeroArt';
 import {
   countSectionCards,
   getDeckFormatLimits,
@@ -68,14 +69,13 @@ export function CardListItem({
       <div className={`w-1.5 shrink-0 ${pitchMeta.barClass}`} aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
         <div className="flex items-start gap-3">
-          {card.imageUrl && (
-            <img
-              src={card.imageUrl}
-              alt={card.name}
-              loading="lazy"
-              className="h-24 w-[4.3rem] shrink-0 rounded-xl border border-cashmere/15 bg-obsidian object-cover shadow-tactile"
-            />
-          )}
+          <ResilientHeroArt
+            src={card.imageUrl}
+            fallbacks={card.imageFallbacks}
+            alt={card.name}
+            loading="lazy"
+            className="h-24 w-[4.3rem] shrink-0 rounded-xl border border-cashmere/15 bg-obsidian object-cover shadow-tactile"
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">

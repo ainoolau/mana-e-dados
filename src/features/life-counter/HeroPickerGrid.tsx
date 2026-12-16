@@ -1,5 +1,6 @@
 import { Search, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { ResilientHeroArt } from '../../components/ResilientHeroArt';
 import { CURATED_HEROES, mapFabCardToHero, type CuratedHero } from '../../domain/fabHeroes';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { fetchAllHeroes } from '../../services/goAgainApi';
@@ -8,6 +9,7 @@ import type { PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 
 interface HeroPickerGridProps {
+  initialSeat?: PlayerSeat;
   onHeroApplied: () => void;
 }
 
@@ -16,12 +18,12 @@ type FormatFilter = 'all' | 'CC' | 'Blitz';
 /**
  * Auto-updating visual hero selector loading every released Flesh and Blood hero from GoAgain API.
  */
-export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
+export function HeroPickerGrid({ initialSeat = 'player', onHeroApplied }: HeroPickerGridProps) {
   const players = useFabGameStore((state) => state.players);
   const setPlayerHero = useFabGameStore((state) => state.setPlayerHero);
   const brand = useBrandIdentity();
 
-  const [targetSeat, setTargetSeat] = useState<PlayerSeat>('player');
+  const [targetSeat, setTargetSeat] = useState<PlayerSeat>(initialSeat);
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
   const [applyHeroHp, setApplyHeroHp] = useState(true);
@@ -65,6 +67,7 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
     setPlayerHero(targetSeat, {
       name: hero.name,
       imageUrl: hero.imageUrl,
+      artFallbacks: hero.fallbackUrls ? [...hero.fallbackUrls] : undefined,
       health: hero.health,
       applyHealth: applyHeroHp,
     });
@@ -168,11 +171,12 @@ export function HeroPickerGrid({ onHeroApplied }: HeroPickerGridProps) {
                 isSelected ? 'border-gold shadow-jewel' : 'border-cashmere/15'
               }`}
             >
-              <img
+              <ResilientHeroArt
                 src={hero.imageUrl}
+                fallbacks={hero.fallbackUrls}
                 alt={hero.name}
                 loading="lazy"
-                className="h-full w-full object-cover object-[50%_20%] transition-transform duration-300 group-hover:scale-105"
+                className="h-full w-full object-cover object-[50%_25%] transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-obsidian/95 via-obsidian/45 to-transparent" />
               <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-obsidian/80 px-2 py-0.5 text-[10px] font-bold text-gold tabular-nums">

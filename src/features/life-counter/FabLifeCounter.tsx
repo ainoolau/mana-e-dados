@@ -7,7 +7,7 @@ import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
-import type { FabFormat } from '../../types/fab';
+import type { FabFormat, PlayerSeat } from '../../types/fab';
 import type { MatchupOutcome } from '../../types/journal';
 import { CenterControlsBar } from './CenterControlsBar';
 import { FirstPlayerTouch } from './FirstPlayerTouch';
@@ -37,14 +37,16 @@ export function FabLifeCounter() {
     game.triggerEndOfRound,
   );
 
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [setupInitialTab, setSetupInitialTab] = useState<SetupSheetTab>('match');
+  const [setupSheet, setSetupSheet] = useState<{ open: boolean; tab: SetupSheetTab; seat: PlayerSeat }>({
+    open: false,
+    tab: 'match',
+    seat: 'player',
+  });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [firstPlayerOpen, setFirstPlayerOpen] = useState(false);
 
-  const openSetupTab = (tab: SetupSheetTab) => {
-    setSetupInitialTab(tab);
-    setSetupOpen(true);
+  const openSetupTab = (tab: SetupSheetTab, seat: PlayerSeat = 'player') => {
+    setSetupSheet({ open: true, tab, seat });
   };
 
   const handleStartMatch = () => {
@@ -110,7 +112,7 @@ export function FabLifeCounter() {
       {game.matchStatus === 'setup' ? (
         <MatchStartScreen
           onOpenThemes={() => openSetupTab('themes')}
-          onOpenHeroes={() => openSetupTab('heroes')}
+          onOpenHeroes={(seat) => openSetupTab('heroes', seat)}
           onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
           onFormatSelected={handleLobbyFormatSelected}
           onStartMatch={handleStartMatch}
@@ -124,7 +126,7 @@ export function FabLifeCounter() {
             turnTime={timer.formattedTurnTime}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
-            onOpenSetup={openSetupTab}
+            onOpenSetup={(tab) => openSetupTab(tab, 'opponent')}
           />
 
           <CenterControlsBar
@@ -146,15 +148,16 @@ export function FabLifeCounter() {
             turnTime={timer.formattedTurnTime}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
-            onOpenSetup={openSetupTab}
+            onOpenSetup={(tab) => openSetupTab(tab, 'player')}
           />
         </>
       )}
 
       <MatchSetupSheet
-        isOpen={setupOpen}
-        initialTab={setupInitialTab}
-        onClose={() => setSetupOpen(false)}
+        isOpen={setupSheet.open}
+        initialTab={setupSheet.tab}
+        initialHeroSeat={setupSheet.seat}
+        onClose={() => setSetupSheet((prev) => ({ ...prev, open: false }))}
         onResetTimer={(nextFormat) => {
           timer.reset(nextFormat);
           game.resetClocksAndTurns();

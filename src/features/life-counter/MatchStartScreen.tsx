@@ -3,14 +3,14 @@ import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { useJournalStore } from '../../stores/useJournalStore';
-import type { FabFormat } from '../../types/fab';
+import type { FabFormat, PlayerSeat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
 import { LobbyHeroCards } from './LobbyHeroCards';
 import { LobbyModeSelector } from './LobbyModeSelector';
 
 interface MatchStartScreenProps {
   onOpenThemes: () => void;
-  onOpenHeroes: () => void;
+  onOpenHeroes: (seat: PlayerSeat) => void;
   onOpenFirstPlayer: () => void;
   onFormatSelected: (format: FabFormat, customLife?: number) => void;
   onStartMatch: () => void;
@@ -124,7 +124,7 @@ export function MatchStartScreen({
           opponentLabel={opponentLabel}
           playerState={players.player}
           opponentState={players.opponent}
-          onOpenHeroes={onOpenHeroes}
+          onSelectHeroForSeat={onOpenHeroes}
         />
 
         <section className="space-y-2 rounded-2xl border border-cashmere/10 bg-slate/80 p-3.5 shadow-tactile">
