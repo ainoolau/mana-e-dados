@@ -1,19 +1,14 @@
 import { FabFormat, PitchValue, PlayerTableState } from '../types/fab';
 
-export function getStartingLifeForFormat(format: FabFormat, customLife?: number): number {
-  if (format === 'cc') {
-    return 40;
+export function normalizeTableFormat(raw: unknown): FabFormat {
+  if (raw === 'adult' || raw === 'cc' || raw === 'custom') {
+    return 'adult';
   }
-  if (format === 'blitz') {
-    return 20;
-  }
-  if (format === 'custom') {
-    if (typeof customLife === 'number' && Number.isInteger(customLife) && customLife >= 1) {
-      return customLife;
-    }
-    return 40;
-  }
-  return 40;
+  return 'young';
+}
+
+export function getStartingLifeForFormat(format: FabFormat): number {
+  return format === 'adult' ? 40 : 20;
 }
 
 export function createInitialPlayerState(startingLife: number, heroName?: string): PlayerTableState {

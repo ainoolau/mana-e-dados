@@ -1,12 +1,9 @@
-import { ArrowRightLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { ResilientHeroArt } from '../../components/ResilientHeroArt';
-import { getOvertimeBadgeLabel } from '../../domain/turnRules';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import type { PlayerSeat } from '../../types/fab';
-import { triggerHaptic } from '../../utils/haptics';
 import { FloatingResourcePill } from './FloatingResourcePill';
 import { formatLifeDelta } from './lifeCounterHelpers';
 import { PlayerPaneHeader } from './PlayerPaneHeader';
@@ -16,10 +13,10 @@ interface PlayerPaneProps {
   seat: PlayerSeat;
   rotated?: boolean;
   roundTime: string;
-  turnTime: string;
   isLowTime: boolean;
   isExpired: boolean;
-  onOpenSetup: (initialTab: 'match' | 'heroes') => void;
+  isPaused: boolean;
+  onOpenHeroPicker: () => void;
 }
 
 const LIFE_ZONES = [
@@ -28,48 +25,39 @@ const LIFE_ZONES = [
 ] as const;
 
 /**
- * Clean full-art 1v1 tabletop pane with dual-visibility round/turn clock,
- * active-turn Pass Turn control, and optional progressive-disclosure Pitch/AP pill.
+ * Clean full-art 1v1 tabletop pane with dual-visibility round clock
+ * and optional progressive-disclosure Pitch/AP pill.
  */
 export function PlayerPane({
   seat,
   rotated = false,
   roundTime,
-  turnTime,
   isLowTime,
   isExpired,
-  onOpenSetup,
+  isPaused,
+  onOpenHeroPicker,
 }: PlayerPaneProps) {
   const player = useFabGameStore((state) => state.players[seat]);
   const opponentName = useFabGameStore((state) => state.opponentName);
-  const turnNumber = useFabGameStore((state) => state.turnNumber);
-  const activeSeat = useFabGameStore((state) => state.activeSeat);
-  const isTurnTimerPaused = useFabGameStore((state) => state.isTurnTimerPaused);
-  const endOfRound = useFabGameStore((state) => state.endOfRound);
-  const overtimeTurnsRemaining = useFabGameStore((state) => state.overtimeTurnsRemaining);
   const showPitchTracker = useFabGameStore((state) => state.showPitchTracker);
   const adjustLife = useFabGameStore((state) => state.adjustLife);
-  const passTurn = useFabGameStore((state) => state.passTurn);
   const [resourcesOpen, setResourcesOpen] = useState(false);
 
   const { pendingDelta, pulseSide, startPress, endPress, cancelPress } =
     useLifeTouchZones((delta) => adjustLife(seat, delta));
 
   const brand = useBrandIdentity();
-  const isActiveTurn = activeSeat === seat;
   const seatTitle =
     seat === 'player' ? brand.playerSeatName : opponentName.trim() || 'Oponente';
   const heroSubtitle = player.heroName?.trim() || 'Escolher herói';
   const deltaText = formatLifeDelta(pendingDelta);
-  const overtimeLabel = getOvertimeBadgeLabel(endOfRound, overtimeTurnsRemaining);
-  const isFinalDrawTurn = endOfRound && overtimeTurnsRemaining <= 0;
 
   return (
     <section
       aria-label={`Painel de vida: ${seatTitle}`}
-      className={`relative flex flex-1 min-h-0 w-full flex-col justify-between overflow-hidden select-none transition-shadow duration-300 ${
+      className={`relative flex flex-1 min-h-0 w-full flex-col justify-between overflow-hidden select-none ${
         rotated ? 'rotate-180' : 'rotate-0'
-      } ${isActiveTurn ? 'ring-1 ring-inset ring-gold/45' : ''}`}
+      }`}
     >
       <ResilientHeroArt
         src={player.heroImageUrl}
@@ -116,32 +104,27 @@ export function PlayerPane({
       </div>
 
       <PlayerPaneHeader
-        seat={seat}
         seatTitle={seatTitle}
         heroSubtitle={heroSubtitle}
         roundTime={roundTime}
-        turnTime={turnTime}
-        turnNumber={turnNumber}
-        isActiveTurn={isActiveTurn}
         isLowTime={isLowTime}
         isExpired={isExpired}
-        isPaused={isTurnTimerPaused}
-        overtimeLabel={overtimeLabel}
+        isPaused={isPaused}
         showPitchTracker={showPitchTracker}
         resourcesOpen={resourcesOpen}
         floatingPitch={player.floatingPitch}
         actionPoints={player.actionPoints}
-        onOpenSetup={onOpenSetup}
+        onOpenHeroPicker={onOpenHeroPicker}
         onToggleResources={() => setResourcesOpen((prev) => !prev)}
       />
 
-      <div className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center">
+      <div className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center pb-4">
         <motion.span
           key={player.life}
           initial={{ scale: 1.09 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 460, damping: 26 }}
-          className="font-display text-[clamp(4.2rem,17vw,6rem)] font-bold leading-none tracking-tight text-cashmere tabular-nums life-text-shadow"
+          className="font-display text-[clamp(4.4rem,18vw,6.2rem)] font-bold leading-none tracking-tight text-cashmere tabular-nums life-text-shadow"
         >
           {player.life}
         </motion.span>
@@ -165,26 +148,6 @@ export function PlayerPane({
             )}
           </AnimatePresence>
         </div>
-      </div>
-
-      <div className="pointer-events-none relative z-20 flex min-h-12 items-center justify-center pb-2">
-        {isActiveTurn && (
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(20);
-              passTurn();
-            }}
-            className={`pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border bg-obsidian/85 px-5 font-display text-xs font-semibold tracking-wide uppercase backdrop-blur-md shadow-tactile transition-transform hover:bg-elevated active:scale-95 touch-manipulation ${
-              isFinalDrawTurn
-                ? 'border-pitch-yellow/75 text-pitch-yellow'
-                : 'border-gold/65 text-gold'
-            }`}
-          >
-            <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{isFinalDrawTurn ? 'Encerrar (Empate)' : 'Passar Turno'}</span>
-          </button>
-        )}
       </div>
 
       {showPitchTracker && (

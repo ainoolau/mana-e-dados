@@ -2,6 +2,20 @@
 
 Todas as mudancas relevantes do projeto sao documentadas neste arquivo.
 
+## [1.3.0] - 2026-12-17
+
+### Adicionado
+- **Modos Adult (55:00) e Young (35:00):** substituicao dos modos `CC`, `Blitz` e `Custom` na mesa 1v1 por **Adult** (`55:00`) e **Young** (`35:00`), cobrindo Classic Constructed, Silver Age, Blitz e demais modos com os respectivos relogios oficiais.
+- **Troca automatica de herois por formato:** alternar entre **Young** e **Adult** converte automaticamente os herois da mesa para a versao equivalente no formato escolhido (`findCounterpartHero`) aplicando sempre a vida oficial de cada heroi.
+- **Seletor de Herois 3 Colunas (`HeroPickerModal`):** modal dedicado em altura ampliada (`92dvh`) exibindo apenas os dois jogadores no topo, busca + botao `Pronto` e grade 3 colunas filtrada pelo formato ativo, permanecendo aberto para trocar ambos os jogadores antes de concluir.
+- **Linha do tempo silenciosa no pos-partida + toggle de pre-preenchimento:** registro silencioso em background da duracao da partida e historico cronologico de vida, injetado automaticamente nas notas do Diario somente apos o fim da partida, com preferencia persistida (`autoFillJournalNotes`) para desabilitar e escrever manualmente.
+- **E-mail de suporte e LGPD (`hazeldp.dev@gmail.com`):** exibido com link `mailto:` no modal de conta/login (`AuthModal`), no modal Sobre (`AboutModal`) e na Politica de Privacidade (`public/privacidade.html`).
+
+### Alterado / Removido (Conformidade TRP)
+- **Zero note taking durante a partida:** removido o botao `Anotar` da barra central e ocultado no `LifeHistoryModal` durante jogos em andamento, preservando **"Anotar Partida no Diario"** exclusivamente apos o encerramento da partida.
+- **Remocao do contador de turnos e "Passar Turno":** removidos contador de turnos, tempo por turno, `TurnLogsStrip` e botao `Passar Turno`, mantendo o relogio oficial da rodada em visibilidade dupla e o historico cronologico puro de vida.
+- **Remocao de vida customizada:** removidos campos de vida custom e botao "Aplicar Vida"; cada heroi aplica sempre sua vida oficial.
+
 ## [1.2.0] - 2026-12-16
 
 ### Adicionado

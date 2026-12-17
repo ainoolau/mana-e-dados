@@ -4,6 +4,7 @@ import { getTodayIsoDate } from '../../domain/journalFilters';
 import type { JournalDraftPrefill } from '../../stores/useAppStore';
 import type { MatchupEntry, MatchupOutcome, OpponentProfile } from '../../types/journal';
 import { MATCHUP_OUTCOME_OPTIONS } from './accentStyles';
+import { MatchupNotesField } from './MatchupNotesField';
 import { OpponentSelectorField } from './OpponentSelectorField';
 
 export interface MatchupFormPayload {
@@ -162,19 +163,12 @@ export function MatchupEntryForm({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="matchup-notes" className="text-xs font-medium text-cashmere">
-            Notas (sideboard, jogadas-chave e aprendizados)
-          </label>
-          <textarea
-            id="matchup-notes"
-            rows={4}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Cartas de sideboard, linhas de jogo e pontos de atenção..."
-            className="rounded-xl border border-cashmere/15 bg-elevated p-3 text-sm leading-relaxed text-cashmere placeholder:text-muted"
-          />
-        </div>
+        <MatchupNotesField
+          notes={notes}
+          onChange={setNotes}
+          suggestedNotes={prefill?.suggestedNotes}
+          showAutoFillToggle={!entry}
+        />
 
         <div className="flex justify-end gap-2 pt-1">
           <button

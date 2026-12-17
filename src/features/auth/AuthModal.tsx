@@ -1,5 +1,6 @@
-import { CloudOff, ExternalLink, Info, Pencil, ShieldCheck, UserRound, X } from 'lucide-react';
+import { CloudOff, ExternalLink, Info, Mail, Pencil, ShieldCheck, UserRound, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../../config/support';
 import { isSupabaseConfigured } from '../../services/supabaseClient';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { AccountInfoPanel } from './AccountInfoPanel';
@@ -121,20 +122,32 @@ export function AuthModal() {
 
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-cashmere/10 bg-obsidian/55 px-3 py-2.5 text-[11px] leading-relaxed text-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-heal-teal" aria-hidden="true" />
-              <p>
-                <strong className="text-cashmere">Privacidade e LGPD:</strong> não temos acesso à
-                sua senha nem aos dados da sua conta Google (login via Supabase Auth). Salvamos
-                apenas seu ID, nome na mesa e seus decks/anotações de forma isolada.{' '}
-                <a
-                  href="/privacidade.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 font-semibold text-gold underline-offset-2 hover:underline"
-                >
-                  <span>Política de Privacidade</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              </p>
+              <div className="space-y-1.5">
+                <p>
+                  <strong className="text-cashmere">Privacidade e LGPD:</strong> não temos acesso à
+                  sua senha nem aos dados da sua conta Google (login via Supabase Auth). Salvamos
+                  apenas seu ID, nome na mesa e seus decks/anotações de forma isolada.{' '}
+                  <a
+                    href="/privacidade.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 font-semibold text-gold underline-offset-2 hover:underline"
+                  >
+                    <span>Política de Privacidade</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </p>
+                <p className="flex flex-wrap items-center gap-1">
+                  <Mail className="h-3 w-3 shrink-0 text-gold" aria-hidden="true" />
+                  <span>Suporte e exclusão de dados:</span>
+                  <a
+                    href={SUPPORT_MAILTO}
+                    className="font-semibold text-gold underline-offset-2 hover:underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                </p>
+              </div>
             </div>
           </motion.div>
         </motion.div>

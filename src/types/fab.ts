@@ -1,4 +1,6 @@
-export type FabFormat = 'cc' | 'blitz' | 'custom';
+export type FabFormat = 'adult' | 'young';
+
+export type HeroAge = 'Adult' | 'Young';
 
 export type MatchStatus = 'setup' | 'playing' | 'finished';
 
@@ -28,15 +30,6 @@ export interface LifeHistoryEntry {
   delta: number;
   opponentLife: number;
   playerLife: number;
-  turnNumber: number;
-  activeSeat: PlayerSeat;
-}
-
-export interface TurnLogEntry {
-  turnNumber: number;
-  seat: PlayerSeat;
-  durationSeconds: number;
-  endedAt: string;
 }
 
 export interface FabCard {

@@ -1,6 +1,5 @@
 import {
   Dices,
-  Feather,
   History,
   Pause,
   Play,
@@ -18,11 +17,10 @@ interface CenterControlsBarProps {
   onOpenHistory: () => void;
   onOpenFirstPlayer: () => void;
   onOpenSetup: () => void;
-  onAnnotateMatch: () => void;
 }
 
 /**
- * Slim jewel-like center divider bar holding only real Flesh and Blood tabletop utilities.
+ * Slim jewel-like center divider bar holding only tournament-legal Flesh and Blood tabletop utilities.
  */
 export function CenterControlsBar({
   formattedTime,
@@ -34,7 +32,6 @@ export function CenterControlsBar({
   onOpenHistory,
   onOpenFirstPlayer,
   onOpenSetup,
-  onAnnotateMatch,
 }: CenterControlsBarProps) {
   const timerColorClass = isExpired
     ? 'text-pitch-red'
@@ -103,23 +100,10 @@ export function CenterControlsBar({
               triggerHaptic(15);
               onOpenSetup();
             }}
-            aria-label="Configurar partida, heróis e cores"
+            aria-label="Configurar partida e cores"
             className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-cashmere/85 transition-colors hover:bg-elevated hover:text-gold active:scale-95 touch-manipulation"
           >
             <SlidersHorizontal className="h-4.5 w-4.5" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(15);
-              onAnnotateMatch();
-            }}
-            aria-label="Anotar partida no diário"
-            className="flex min-h-11 items-center gap-1.5 rounded-full border border-gold/30 bg-thyme px-3 text-xs font-semibold text-cashmere transition-colors hover:bg-thyme-hover active:scale-95 touch-manipulation"
-          >
-            <Feather className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-            <span>Anotar</span>
           </button>
         </div>
       </div>

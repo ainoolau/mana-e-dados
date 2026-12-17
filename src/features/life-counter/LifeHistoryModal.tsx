@@ -4,7 +4,6 @@ import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { triggerHaptic } from '../../utils/haptics';
 import { LifeHistoryList } from './LifeHistoryList';
-import { TurnLogsStrip } from './TurnLogsStrip';
 
 interface LifeHistoryModalProps {
   isOpen: boolean;
@@ -13,8 +12,8 @@ interface LifeHistoryModalProps {
 }
 
 /**
- * Side-by-side chronological life history sheet with turn badges, turn duration strip,
- * and direct handoff to Illy's matchup journal.
+ * Side-by-side chronological life history sheet for verifying damage with opponent or judge.
+ * Journal handoff is only displayed after the match has finished (TRP note-taking compliance).
  */
 export function LifeHistoryModal({
   isOpen,
@@ -24,13 +23,12 @@ export function LifeHistoryModal({
   const players = useFabGameStore((state) => state.players);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const lifeHistory = useFabGameStore((state) => state.lifeHistory);
-  const turnLogs = useFabGameStore((state) => state.turnLogs);
-  const brand = useBrandIdentity();
-  const turnNumber = useFabGameStore((state) => state.turnNumber);
-  const activeSeat = useFabGameStore((state) => state.activeSeat);
+  const matchStatus = useFabGameStore((state) => state.matchStatus);
   const clearLifeHistory = useFabGameStore((state) => state.clearLifeHistory);
+  const brand = useBrandIdentity();
 
   const ordered = [...lifeHistory].reverse();
+  const canAnnotate = matchStatus === 'finished';
 
   return (
     <AnimatePresence>
@@ -62,7 +60,7 @@ export function LifeHistoryModal({
                   Histórico de Vida
                 </h2>
                 <p className="text-xs text-muted">
-                  Registro da partida por turno para conferir dano
+                  Registro cronológico para conferir dano na mesa
                 </p>
               </div>
               <button
@@ -113,46 +111,46 @@ export function LifeHistoryModal({
               </div>
             </div>
 
-            <TurnLogsStrip
-              turnLogs={turnLogs}
-              currentTurn={turnNumber}
-              activeSeat={activeSeat}
-              opponentName={opponentName}
-            />
-
             <LifeHistoryList
               entries={ordered}
               playerStartingLife={players.player.startingLife}
               opponentStartingLife={players.opponent.startingLife}
             />
 
-            <div className="mt-4 flex items-center gap-2">
-              {lifeHistory.length > 0 && (
-                <button
-                  type="button"
-                  aria-label="Limpar histórico de vida"
-                  onClick={() => {
-                    triggerHaptic(15);
-                    clearLifeHistory();
-                  }}
-                  className="flex min-h-12 min-w-12 items-center justify-center rounded-xl border border-cashmere/15 bg-elevated text-muted hover:text-pitch-red active:scale-95 touch-manipulation"
-                >
-                  <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
-                </button>
-              )}
+            {(lifeHistory.length > 0 || canAnnotate) && (
+              <div className="mt-4 flex items-center gap-2">
+                {lifeHistory.length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="Limpar histórico de vida"
+                    onClick={() => {
+                      triggerHaptic(15);
+                      clearLifeHistory();
+                    }}
+                    className={`flex min-h-12 items-center justify-center gap-2 rounded-xl border border-cashmere/15 bg-elevated px-3.5 text-xs font-semibold text-muted hover:text-pitch-red active:scale-95 touch-manipulation ${
+                      canAnnotate ? 'min-w-12' : 'flex-1'
+                    }`}
+                  >
+                    <Trash2 className="h-4.5 w-4.5" aria-hidden="true" />
+                    {!canAnnotate && <span>Limpar Histórico</span>}
+                  </button>
+                )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(15);
-                  onSaveToJournal();
-                }}
-                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-gold/35 bg-thyme px-4 text-sm font-semibold text-cashmere transition-colors hover:bg-thyme-hover active:scale-95 touch-manipulation"
-              >
-                <Feather className="h-4 w-4 text-gold" aria-hidden="true" />
-                <span>Anotar e Salvar no Diário</span>
-              </button>
-            </div>
+                {canAnnotate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(15);
+                      onSaveToJournal();
+                    }}
+                    className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-gold/35 bg-thyme px-4 text-sm font-semibold text-cashmere transition-colors hover:bg-thyme-hover active:scale-95 touch-manipulation"
+                  >
+                    <Feather className="h-4 w-4 text-gold" aria-hidden="true" />
+                    <span>Anotar e Salvar no Diário</span>
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

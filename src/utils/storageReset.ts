@@ -38,33 +38,26 @@ export function resetLocalUserData(): void {
   });
 
   useFabGameStore.setState({
-    format: 'blitz',
-    customStartingLife: 20,
+    format: 'young',
     matchStatus: 'setup',
+    matchStartedAt: null,
+    matchEndedAt: null,
     winnerSeat: null,
     finishReason: null,
     opponentName: '',
     players: {
       opponent: {
-        ...createInitialPlayerState(20, DEFAULT_OPPONENT_HERO.name),
+        ...createInitialPlayerState(DEFAULT_OPPONENT_HERO.health, DEFAULT_OPPONENT_HERO.name),
         heroImageUrl: DEFAULT_OPPONENT_HERO.imageUrl,
         heroArtFallbacks: [...(DEFAULT_OPPONENT_HERO.fallbackUrls ?? [])],
       },
       player: {
-        ...createInitialPlayerState(20, DEFAULT_PLAYER_HERO.name),
+        ...createInitialPlayerState(DEFAULT_PLAYER_HERO.health, DEFAULT_PLAYER_HERO.name),
         heroImageUrl: DEFAULT_PLAYER_HERO.imageUrl,
         heroArtFallbacks: [...(DEFAULT_PLAYER_HERO.fallbackUrls ?? [])],
       },
     },
     lifeHistory: [],
-    turnNumber: 1,
-    activeSeat: 'player',
-    turnStartedAt: null,
-    turnAccumulatedMs: 0,
-    isTurnTimerPaused: false,
-    endOfRound: false,
-    overtimeTurnsRemaining: 1,
-    turnLogs: [],
     showPitchTracker: false,
   });
 }

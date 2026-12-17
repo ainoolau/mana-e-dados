@@ -18,12 +18,12 @@ Esta skill define as regras de experiencia do usuario (UX) validadas para uso re
 
 ## 2. Recursos Realmente Uteis no Flesh and Blood
 
-### Essenciais (Barra Central Enxuta)
-- **Relogio da Rodada (`RoundTimer`):** `50:00` para Classic Constructed e `30:00` para Blitz, com toque unico para iniciar/pausar e toque longo/botao interno para resetar.
-- **Historico de Vida (`LifeHistoryModal`):** registro cronologico lado a lado das mudancas consolidadas de vida (`40 -> 36 -> 31 -> 22`), essencial para conferir dano com o oponente ou juiz. Inclui acao direta **"Salvar no Diario"**.
-- **Troca de Herois e Oponente (`MatchSetupSheet`):** permite escolher o heroi de cada assento (aplicando arte de fundo e vida inicial oficial do heroi, como `40`, `30`, `20` ou `15`) e selecionar/digitar o **nome do oponente** antes ou durante o combate.
+### Essenciais (Barra Central Enxuta e Conformidade TRP)
+- **Relogio da Rodada (`RoundTimer`):** `55:00` para **Adult** (Classic Constructed e afins) e `35:00` para **Young** (Silver Age, Blitz e afins), com visibilidade dupla (ambos os lados da mesa), toque unico para iniciar/pausar e reset nas configuracoes.
+- **Historico de Vida (`LifeHistoryModal`):** registro cronologico lado a lado das mudancas consolidadas de vida (`40 -> 36 -> 31 -> 22`), essencial para conferir dano com o oponente ou juiz. O botao **"Anotar e Salvar no Diario"** so aparece apos a partida encerrada (conformidade TRP).
+- **Troca de Herois (`HeroPickerModal`):** modal dedicado (`92dvh`) com os 2 jogadores no topo, busca + botao `Pronto` e grade ampla de 3 colunas filtrada pelo formato ativo (`Adult` ou `Young`), aplicando sempre a vida oficial do heroi (sem vida customizada).
 - **Quem Comeca (`FirstPlayerTouch`):** sorteio multi-touch rapido para definir quem escolhe ir primeiro ou segundo.
-- **Atalho para o Diario (`Anotar Partida`):** abre o formulario de novo matchup ja **pre-preenchido** com o oponente selecionado na mesa, o matchup (`Meu Heroi vs Heroi do Oponente`), sugestao de resultado (vitoria/derrota se alguem chegou a `0`) e resumo final de vidas.
+- **Zero Note Taking Durante a Partida (TRP):** proibido exibir botoes de anotacao, contador de turnos ou "Passar Turno" durante o combate ativo. O atalho **"Anotar Partida no Diario"** permanece exclusivamente na tela de fim de partida (`VictoryOverlay`) e no historico pos-jogo.
 
 ### Divulgacao Progressiva (Opcional sob Demanda)
 - **Floating Pitch & Action Points (AP):** acessiveis por um botao discreto (ex.: icone de gema/faisca no canto do painel do jogador) que expande uma pilula flutuante translucida apenas nos turnos de combo em que a jogadora precisar contar recursos. Quando fechada, a tela permanece limpa.

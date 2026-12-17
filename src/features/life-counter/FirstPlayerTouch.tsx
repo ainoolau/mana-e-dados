@@ -1,14 +1,11 @@
 import { useEffect } from 'react';
 import { Sparkles, X } from 'lucide-react';
-import { resolveStartingSeat } from '../../domain/turnRules';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import type { PlayerSeat } from '../../types/fab';
-import { triggerHaptic } from '../../utils/haptics';
 import { useMultiTouchDraw } from './useMultiTouchDraw';
 
 interface FirstPlayerTouchProps {
   opponentName?: string;
-  onSelectStarter: (seat: PlayerSeat) => void;
   onClose: () => void;
 }
 
@@ -20,12 +17,10 @@ const RING_PALETTE: readonly string[] = [
 ];
 
 /**
- * Full-screen multi-touch surface to randomly select the starting player
- * and resolve FaB's official "go 1st or go 2nd" winner choice into Turn 1.
+ * Full-screen multi-touch surface to randomly decide who chooses to go first or second.
  */
 export function FirstPlayerTouch({
   opponentName,
-  onSelectStarter,
   onClose,
 }: FirstPlayerTouchProps) {
   const {
@@ -56,15 +51,6 @@ export function FirstPlayerTouch({
   const winnerLabel =
     winnerSeat === 'player' ? brand.playerSeatName : opponentName?.trim() || 'Oponente';
 
-  const handleChooseOrder = (choice: 'first' | 'second') => {
-    if (!winnerSeat) {
-      return;
-    }
-    triggerHaptic(20);
-    onSelectStarter(resolveStartingSeat(winnerSeat, choice));
-    onClose();
-  };
-
   return (
     <div
       role="dialog"
@@ -87,8 +73,8 @@ export function FirstPlayerTouch({
           <p className="text-xs text-muted">
             {result
               ? result.singleTouchNotice
-                ? 'Apenas 1 toque detectado — escolha abaixo quem inicia o Turno 1.'
-                : `Sorteio vencido por ${winnerLabel} — escolha quem vai primeiro.`
+                ? 'Apenas 1 toque detectado — toque em Sortear Novamente com os dois jogadores.'
+                : `${winnerLabel} escolhe se vai 1º ou 2º.`
               : 'Mantenham os dedos na tela por 1,5s para sortear quem escolhe'}
           </p>
         </div>
@@ -115,31 +101,15 @@ export function FirstPlayerTouch({
         ) : (
           <div
             onPointerDown={(e) => e.stopPropagation()}
-            className="pointer-events-auto w-full max-w-xs rounded-2xl border border-gold/55 bg-slate/90 p-4 shadow-jewel backdrop-blur-md"
+            className="pointer-events-auto w-full max-w-xs rounded-2xl border border-gold/55 bg-slate/90 p-5 shadow-jewel backdrop-blur-md"
           >
             <p className="flex items-center justify-center gap-2 font-display text-lg font-bold text-gold">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <span>{winnerLabel} venceu o sorteio!</span>
+              <span>{winnerLabel} venceu!</span>
             </p>
-            <p className="mt-1 text-xs text-muted">
-              Defina a ordem oficial do Turno 1:
+            <p className="mt-1.5 text-xs text-cashmere/85">
+              Escolhe se quer ir 1º ou 2º na partida.
             </p>
-            <div className="mt-3 grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() => handleChooseOrder('first')}
-                className="min-h-12 w-full rounded-xl border border-gold/50 bg-thyme px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors hover:bg-thyme-hover active:scale-95 touch-manipulation"
-              >
-                Começar (Ir 1º)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleChooseOrder('second')}
-                className="min-h-12 w-full rounded-xl border border-cashmere/20 bg-elevated px-4 text-sm font-semibold text-cashmere shadow-tactile transition-colors hover:border-gold/45 active:scale-95 touch-manipulation"
-              >
-                Ir 2º
-              </button>
-            </div>
           </div>
         )}
       </div>

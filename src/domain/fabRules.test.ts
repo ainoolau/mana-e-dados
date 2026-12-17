@@ -1,34 +1,40 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  getStartingLifeForFormat,
-  createInitialPlayerState,
-  applyLifeDelta,
-  getPitchResourceValue,
-  applyFloatingPitchDelta,
   applyActionPointsDelta,
+  applyFloatingPitchDelta,
+  applyLifeDelta,
   applyTurnDamageDelta,
+  createInitialPlayerState,
   createResetTurnState,
+  getPitchResourceValue,
+  getStartingLifeForFormat,
+  normalizeTableFormat,
 } from './fabRules';
 
 describe('fabRules domain', () => {
-  it('gets starting life correctly for formats', () => {
-    expect(getStartingLifeForFormat('cc')).toBe(40);
-    expect(getStartingLifeForFormat('blitz')).toBe(20);
-    expect(getStartingLifeForFormat('custom', 30)).toBe(30);
-    expect(getStartingLifeForFormat('custom', 15)).toBe(15);
-    expect(getStartingLifeForFormat('custom', -5)).toBe(40);
-    expect(getStartingLifeForFormat('custom', NaN)).toBe(40);
+  it('normalizes legacy and current table formats into adult or young', () => {
+    expect(normalizeTableFormat('adult')).toBe('adult');
+    expect(normalizeTableFormat('cc')).toBe('adult');
+    expect(normalizeTableFormat('custom')).toBe('adult');
+    expect(normalizeTableFormat('young')).toBe('young');
+    expect(normalizeTableFormat('blitz')).toBe('young');
+    expect(normalizeTableFormat(undefined)).toBe('young');
+  });
+
+  it('gets default starting life for adult and young formats', () => {
+    expect(getStartingLifeForFormat('adult')).toBe(40);
+    expect(getStartingLifeForFormat('young')).toBe(20);
   });
 
   it('creates initial player state', () => {
-    const state = createInitialPlayerState(30, 'Bravo');
+    const state = createInitialPlayerState(30, 'Kano, Dracai of Aether');
     expect(state).toEqual({
       life: 30,
       startingLife: 30,
       floatingPitch: 0,
       actionPoints: 1,
       turnDamage: 0,
-      heroName: 'Bravo',
+      heroName: 'Kano, Dracai of Aether',
     });
 
     const fallbackState = createInitialPlayerState(0);
@@ -59,7 +65,7 @@ describe('fabRules domain', () => {
     expect(applyTurnDamageDelta(4, 6)).toBe(10);
   });
 
-  it('resets turn state correctly preserving life, startingLife and heroName', () => {
+  it('resets turn resources preserving life, startingLife and heroName', () => {
     const player = {
       life: 25,
       startingLife: 40,
