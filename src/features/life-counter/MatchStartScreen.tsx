@@ -1,5 +1,4 @@
 import { Dices, Palette, Swords, UserRound } from 'lucide-react';
-import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
 import { useJournalStore } from '../../stores/useJournalStore';
@@ -12,7 +11,7 @@ interface MatchStartScreenProps {
   onOpenThemes: () => void;
   onOpenHeroes: (seat: PlayerSeat) => void;
   onOpenFirstPlayer: () => void;
-  onFormatSelected: (format: FabFormat, customLife?: number) => void;
+  onFormatSelected: (format: FabFormat) => void;
   onStartMatch: () => void;
 }
 
@@ -27,15 +26,11 @@ export function MatchStartScreen({
   onStartMatch,
 }: MatchStartScreenProps) {
   const format = useFabGameStore((state) => state.format);
-  const customStartingLife = useFabGameStore((state) => state.customStartingLife);
   const opponentName = useFabGameStore((state) => state.opponentName);
   const players = useFabGameStore((state) => state.players);
-  const activeSeat = useFabGameStore((state) => state.activeSeat);
   const setOpponentName = useFabGameStore((state) => state.setOpponentName);
-  const setStartingSeat = useFabGameStore((state) => state.setStartingSeat);
   const opponents = useJournalStore((state) => state.opponents);
   const setAuthModalOpen = useAuthStore((state) => state.setAuthModalOpen);
-  const brand = useBrandIdentity();
   const opponentLabel = opponentName.trim() || 'Oponente';
 
   return (
@@ -77,7 +72,6 @@ export function MatchStartScreen({
 
         <LobbyModeSelector
           format={format}
-          customStartingLife={customStartingLife}
           onFormatSelected={onFormatSelected}
         />
 
@@ -127,47 +121,17 @@ export function MatchStartScreen({
           onSelectHeroForSeat={onOpenHeroes}
         />
 
-        <section className="space-y-2 rounded-2xl border border-cashmere/10 bg-slate/80 p-3.5 shadow-tactile">
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-            Quem começa o Turno 1?
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { seat: 'player', label: brand.playerSeatName },
-                { seat: 'opponent', label: opponentLabel },
-              ] as const
-            ).map(({ seat, label }) => (
-              <button
-                key={seat}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(15);
-                  setStartingSeat(seat);
-                }}
-                aria-pressed={activeSeat === seat}
-                className={`min-h-12 truncate rounded-xl border px-2.5 text-xs font-semibold transition-colors active:scale-95 touch-manipulation ${
-                  activeSeat === seat
-                    ? 'border-gold bg-elevated text-gold shadow-tactile'
-                    : 'border-cashmere/15 bg-obsidian/60 text-cashmere'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(15);
-                onOpenFirstPlayer();
-              }}
-              className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-rose/40 bg-obsidian/70 px-2.5 text-xs font-semibold text-rose transition-colors hover:border-gold/50 hover:text-gold active:scale-95 touch-manipulation"
-            >
-              <Dices className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Sortear</span>
-            </button>
-          </div>
-        </section>
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(15);
+            onOpenFirstPlayer();
+          }}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-rose/40 bg-slate/80 px-4 text-xs font-semibold text-rose shadow-tactile transition-colors hover:border-gold/50 hover:text-gold active:scale-98 touch-manipulation"
+        >
+          <Dices className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Sortear Quem Começa</span>
+        </button>
 
         <button
           type="button"

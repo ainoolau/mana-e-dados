@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { CURATED_HEROES, DEFAULT_OPPONENT_HERO, DEFAULT_PLAYER_HERO } from '../domain/fabHeroes';
-import { normalizeCardImageUrl } from '../utils/cardImage';
+import {
+  CURATED_HEROES,
+  DEFAULT_HEROES_BY_FORMAT,
+  findCounterpartHero,
+  type CuratedHero,
+} from '../domain/fabHeroes';
 import {
   applyActionPointsDelta,
   applyFloatingPitchDelta,
@@ -10,13 +14,9 @@ import {
   createInitialPlayerState,
   createResetTurnState,
   getPitchResourceValue,
-  getStartingLifeForFormat,
+  normalizeTableFormat,
 } from '../domain/fabRules';
-import {
-  advanceOvertimeState,
-  computeAccumulatedTurnSeconds,
-  getOppositeSeat,
-} from '../domain/turnRules';
+import { getOppositeSeat } from '../domain/turnRules';
 import type {
   FabFormat,
   LifeHistoryEntry,
@@ -25,48 +25,33 @@ import type {
   PitchValue,
   PlayerSeat,
   PlayerTableState,
-  TurnLogEntry,
 } from '../types/fab';
+import { normalizeCardImageUrl } from '../utils/cardImage';
 
 export interface HeroSelectionInput {
   name: string;
   imageUrl?: string;
   artFallbacks?: string[];
   health?: number | null;
-  applyHealth?: boolean;
 }
 
 export interface FabGameState {
   format: FabFormat;
-  customStartingLife: number;
   matchStatus: MatchStatus;
   winnerSeat: PlayerSeat | null;
   finishReason: MatchFinishReason | null;
   opponentName: string;
   players: Record<PlayerSeat, PlayerTableState>;
   lifeHistory: LifeHistoryEntry[];
-  turnNumber: number;
-  activeSeat: PlayerSeat;
-  turnStartedAt: number | null;
-  turnAccumulatedMs: number;
-  isTurnTimerPaused: boolean;
-  endOfRound: boolean;
-  overtimeTurnsRemaining: number;
-  turnLogs: TurnLogEntry[];
   showPitchTracker: boolean;
 
-  startMatch: (starterSeat?: PlayerSeat) => void;
+  startMatch: () => void;
   returnToSetup: () => void;
   dismissVictory: () => void;
-  pauseTurnTimer: (nowMs?: number) => void;
-  resumeTurnTimer: (nowMs?: number) => void;
-  triggerEndOfRound: () => void;
   concedeMatch: (concedingSeat: PlayerSeat) => void;
   declareDraw: (reason?: 'time-draw' | 'agreed-draw') => void;
   rematch: () => void;
-  resetClocksAndTurns: () => void;
   adjustLife: (seat: PlayerSeat, delta: number) => void;
-  setPlayerStartingLife: (seat: PlayerSeat, startingLife: number) => void;
   setPlayerHeroName: (seat: PlayerSeat, heroName: string) => void;
   setPlayerHero: (seat: PlayerSeat, hero: HeroSelectionInput) => void;
   setOpponentName: (name: string) => void;
@@ -75,10 +60,8 @@ export interface FabGameState {
   adjustActionPoints: (seat: PlayerSeat, delta: number) => void;
   adjustTurnDamage: (seat: PlayerSeat, delta: number) => void;
   resetTurn: (seat?: PlayerSeat) => void;
-  setStartingSeat: (seat: PlayerSeat) => void;
-  passTurn: (nowMs?: number) => void;
   setShowPitchTracker: (enabled: boolean) => void;
-  resetMatch: (format: FabFormat, customLife?: number) => void;
+  resetMatch: (format: FabFormat, heroCatalog?: readonly CuratedHero[]) => void;
   clearLifeHistory: () => void;
 }
 
@@ -90,18 +73,12 @@ function createHistoryId(): string {
   return `lh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function resolveNowMs(nowMs?: number): number {
-  return typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
-}
-
 function appendLifeHistory(
   history: LifeHistoryEntry[],
   seat: PlayerSeat,
   delta: number,
   opponentLife: number,
   playerLife: number,
-  turnNumber: number,
-  activeSeat: PlayerSeat,
 ): LifeHistoryEntry[] {
   const now = Date.now();
   const latest = history[0];
@@ -109,8 +86,6 @@ function appendLifeHistory(
   if (
     latest &&
     latest.seat === seat &&
-    (latest.turnNumber ?? turnNumber) === turnNumber &&
-    (latest.activeSeat ?? activeSeat) === activeSeat &&
     now - Date.parse(latest.timestamp) <= COALESCE_WINDOW_MS
   ) {
     const mergedDelta = latest.delta + delta;
@@ -123,8 +98,6 @@ function appendLifeHistory(
       delta: mergedDelta,
       opponentLife,
       playerLife,
-      turnNumber,
-      activeSeat,
     };
     return [updated, ...history.slice(1)];
   }
@@ -136,38 +109,50 @@ function appendLifeHistory(
     delta,
     opponentLife,
     playerLife,
-    turnNumber,
-    activeSeat,
   };
 
   return [nextEntry, ...history].slice(0, MAX_LIFE_HISTORY);
 }
 
-function buildInitialPlayers(
-  startingLife: number,
-  existing?: Record<PlayerSeat, PlayerTableState>,
-): Record<PlayerSeat, PlayerTableState> {
+function buildSeatFromHero(hero: CuratedHero): PlayerTableState {
   return {
-    opponent: {
-      ...createInitialPlayerState(
-        startingLife,
-        existing?.opponent.heroName ?? DEFAULT_OPPONENT_HERO.name,
-      ),
-      heroImageUrl:
-        normalizeCardImageUrl(existing?.opponent.heroImageUrl) ?? DEFAULT_OPPONENT_HERO.imageUrl,
-      heroArtFallbacks:
-        existing?.opponent.heroArtFallbacks ?? [...(DEFAULT_OPPONENT_HERO.fallbackUrls ?? [])],
-    },
-    player: {
-      ...createInitialPlayerState(
-        startingLife,
-        existing?.player.heroName ?? DEFAULT_PLAYER_HERO.name,
-      ),
-      heroImageUrl:
-        normalizeCardImageUrl(existing?.player.heroImageUrl) ?? DEFAULT_PLAYER_HERO.imageUrl,
-      heroArtFallbacks:
-        existing?.player.heroArtFallbacks ?? [...(DEFAULT_PLAYER_HERO.fallbackUrls ?? [])],
-    },
+    ...createInitialPlayerState(hero.health, hero.name),
+    heroImageUrl: hero.imageUrl,
+    heroArtFallbacks: [...(hero.fallbackUrls ?? [])],
+  };
+}
+
+function buildDefaultPlayersForFormat(
+  format: FabFormat,
+): Record<PlayerSeat, PlayerTableState> {
+  const defaults = DEFAULT_HEROES_BY_FORMAT[format];
+  return {
+    opponent: buildSeatFromHero(defaults.opponent),
+    player: buildSeatFromHero(defaults.player),
+  };
+}
+
+function buildMatchedPlayersForFormat(
+  format: FabFormat,
+  existing: Record<PlayerSeat, PlayerTableState>,
+  heroCatalog?: readonly CuratedHero[],
+): Record<PlayerSeat, PlayerTableState> {
+  const opponentHero = findCounterpartHero(
+    existing.opponent.heroName,
+    format,
+    'opponent',
+    heroCatalog,
+  );
+  const playerHero = findCounterpartHero(
+    existing.player.heroName,
+    format,
+    'player',
+    heroCatalog,
+  );
+
+  return {
+    opponent: buildSeatFromHero(opponentHero),
+    player: buildSeatFromHero(playerHero),
   };
 }
 
@@ -189,37 +174,20 @@ function restorePlayersForMatchStart(
 export const useFabGameStore = create<FabGameState>()(
   persist(
     (set) => ({
-      format: 'blitz',
-      customStartingLife: 20,
+      format: 'young',
       matchStatus: 'setup',
       winnerSeat: null,
       finishReason: null,
       opponentName: '',
-      players: buildInitialPlayers(20),
+      players: buildDefaultPlayersForFormat('young'),
       lifeHistory: [],
-      turnNumber: 1,
-      activeSeat: 'player',
-      turnStartedAt: null,
-      turnAccumulatedMs: 0,
-      isTurnTimerPaused: false,
-      endOfRound: false,
-      overtimeTurnsRemaining: 1,
-      turnLogs: [],
       showPitchTracker: false,
 
-      startMatch: (starterSeat) =>
+      startMatch: () =>
         set((state) => ({
           matchStatus: 'playing',
           winnerSeat: null,
           finishReason: null,
-          activeSeat: starterSeat ?? state.activeSeat,
-          turnNumber: 1,
-          turnStartedAt: Date.now(),
-          turnAccumulatedMs: 0,
-          isTurnTimerPaused: false,
-          endOfRound: false,
-          overtimeTurnsRemaining: 1,
-          turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
         })),
@@ -229,60 +197,15 @@ export const useFabGameStore = create<FabGameState>()(
           matchStatus: 'setup',
           winnerSeat: null,
           finishReason: null,
-          turnNumber: 1,
-          turnStartedAt: null,
-          turnAccumulatedMs: 0,
-          isTurnTimerPaused: false,
-          endOfRound: false,
-          overtimeTurnsRemaining: 1,
-          turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
         })),
 
       dismissVictory: () =>
-        set((state) => ({
+        set({
           matchStatus: 'playing',
           winnerSeat: null,
           finishReason: null,
-          isTurnTimerPaused: false,
-          turnStartedAt: state.turnStartedAt ?? Date.now(),
-        })),
-
-      pauseTurnTimer: (nowMs) =>
-        set((state) => {
-          const effectiveNow = resolveNowMs(nowMs);
-          const addedMs =
-            state.turnStartedAt !== null
-              ? Math.max(0, effectiveNow - state.turnStartedAt)
-              : 0;
-          return {
-            turnAccumulatedMs: state.turnAccumulatedMs + addedMs,
-            turnStartedAt: null,
-            isTurnTimerPaused: true,
-          };
-        }),
-
-      resumeTurnTimer: (nowMs) =>
-        set((state) => {
-          if (state.matchStatus !== 'playing') {
-            return state;
-          }
-          return {
-            turnStartedAt: resolveNowMs(nowMs),
-            isTurnTimerPaused: false,
-          };
-        }),
-
-      triggerEndOfRound: () =>
-        set((state) => {
-          if (state.matchStatus !== 'playing' || state.endOfRound) {
-            return state;
-          }
-          return {
-            endOfRound: true,
-            overtimeTurnsRemaining: 1,
-          };
         }),
 
       concedeMatch: (concedingSeat) =>
@@ -290,8 +213,6 @@ export const useFabGameStore = create<FabGameState>()(
           matchStatus: 'finished',
           winnerSeat: getOppositeSeat(concedingSeat),
           finishReason: 'concede',
-          turnStartedAt: null,
-          isTurnTimerPaused: true,
         }),
 
       declareDraw: (reason) =>
@@ -299,35 +220,15 @@ export const useFabGameStore = create<FabGameState>()(
           matchStatus: 'finished',
           winnerSeat: null,
           finishReason: reason ?? 'agreed-draw',
-          turnStartedAt: null,
-          isTurnTimerPaused: true,
         }),
 
       rematch: () =>
         set((state) => ({
           matchStatus: 'playing',
-          turnNumber: 1,
-          turnAccumulatedMs: 0,
-          turnStartedAt: Date.now(),
-          isTurnTimerPaused: false,
-          endOfRound: false,
-          overtimeTurnsRemaining: 1,
           winnerSeat: null,
           finishReason: null,
-          turnLogs: [],
           lifeHistory: [],
           players: restorePlayersForMatchStart(state.players),
-        })),
-
-      resetClocksAndTurns: () =>
-        set((state) => ({
-          turnNumber: 1,
-          turnAccumulatedMs: 0,
-          turnStartedAt: state.matchStatus === 'playing' ? Date.now() : null,
-          isTurnTimerPaused: false,
-          endOfRound: false,
-          overtimeTurnsRemaining: 1,
-          turnLogs: [],
         })),
 
       adjustLife: (seat, delta) =>
@@ -357,36 +258,14 @@ export const useFabGameStore = create<FabGameState>()(
               actualDelta,
               nextPlayers.opponent.life,
               nextPlayers.player.life,
-              state.turnNumber,
-              state.activeSeat,
             ),
             ...(didFinishMatch
               ? {
                   matchStatus: 'finished' as const,
                   winnerSeat: getOppositeSeat(seat),
                   finishReason: 'life-zero' as const,
-                  turnStartedAt: null,
-                  isTurnTimerPaused: true,
                 }
               : {}),
-          };
-        }),
-
-      setPlayerStartingLife: (seat, startingLife) =>
-        set((state) => {
-          const validLife =
-            Number.isFinite(startingLife) && startingLife >= 1
-              ? Math.floor(startingLife)
-              : 1;
-          return {
-            players: {
-              ...state.players,
-              [seat]: {
-                ...state.players[seat],
-                startingLife: validLife,
-                life: validLife,
-              },
-            },
           };
         }),
 
@@ -405,7 +284,6 @@ export const useFabGameStore = create<FabGameState>()(
         set((state) => {
           const current = state.players[seat];
           const validHealth =
-            hero.applyHealth &&
             typeof hero.health === 'number' &&
             Number.isFinite(hero.health) &&
             hero.health >= 1
@@ -503,98 +381,19 @@ export const useFabGameStore = create<FabGameState>()(
           };
         }),
 
-      setStartingSeat: (seat) =>
-        set((state) => {
-          const isPlaying = state.matchStatus === 'playing';
-          return {
-            activeSeat: seat,
-            turnNumber: 1,
-            turnStartedAt: isPlaying ? Date.now() : null,
-            turnAccumulatedMs: 0,
-            isTurnTimerPaused: false,
-            endOfRound: false,
-            overtimeTurnsRemaining: 1,
-            turnLogs: [],
-            players: {
-              opponent: createResetTurnState(state.players.opponent),
-              player: createResetTurnState(state.players.player),
-            },
-          };
-        }),
-
-      passTurn: (nowMs) =>
-        set((state) => {
-          const effectiveNow = resolveNowMs(nowMs);
-          const durationSeconds = computeAccumulatedTurnSeconds(
-            state.turnAccumulatedMs,
-            state.turnStartedAt,
-            effectiveNow,
-          );
-          const endedSeat = state.activeSeat;
-          const entry: TurnLogEntry = {
-            turnNumber: state.turnNumber,
-            seat: endedSeat,
-            durationSeconds,
-            endedAt: new Date(effectiveNow).toISOString(),
-          };
-          const nextPlayers = {
-            ...state.players,
-            [endedSeat]: createResetTurnState(state.players[endedSeat]),
-          };
-          const overtime = advanceOvertimeState(
-            state.endOfRound,
-            state.overtimeTurnsRemaining,
-          );
-
-          if (overtime.shouldEndAsDraw) {
-            return {
-              matchStatus: 'finished' as const,
-              winnerSeat: null,
-              finishReason: 'time-draw' as const,
-              turnStartedAt: null,
-              turnAccumulatedMs: 0,
-              isTurnTimerPaused: true,
-              overtimeTurnsRemaining: 0,
-              turnLogs: [...state.turnLogs, entry],
-              players: nextPlayers,
-            };
-          }
-
-          return {
-            turnNumber: state.turnNumber + 1,
-            activeSeat: getOppositeSeat(endedSeat),
-            turnAccumulatedMs: 0,
-            overtimeTurnsRemaining: overtime.nextRemaining,
-            turnStartedAt: state.isTurnTimerPaused ? null : effectiveNow,
-            turnLogs: [...state.turnLogs, entry],
-            players: nextPlayers,
-          };
-        }),
-
       setShowPitchTracker: (enabled) => set({ showPitchTracker: enabled }),
 
-      resetMatch: (format, customLife) =>
+      resetMatch: (format, heroCatalog) =>
         set((state) => {
-          const startingLife = getStartingLifeForFormat(format, customLife);
           const nextStatus: MatchStatus =
             state.matchStatus === 'setup' ? 'setup' : 'playing';
           return {
             format,
-            customStartingLife:
-              format === 'custom' ? startingLife : state.customStartingLife,
             matchStatus: nextStatus,
             winnerSeat: null,
             finishReason: null,
-            players: buildInitialPlayers(startingLife, state.players),
+            players: buildMatchedPlayersForFormat(format, state.players, heroCatalog),
             lifeHistory: [],
-            turnNumber: 1,
-            activeSeat: 'player',
-            turnStartedAt: nextStatus === 'playing' ? Date.now() : null,
-            turnAccumulatedMs: 0,
-            isTurnTimerPaused: false,
-            endOfRound: false,
-            overtimeTurnsRemaining: 1,
-            turnLogs: [],
           };
         }),
 
@@ -608,6 +407,7 @@ export const useFabGameStore = create<FabGameState>()(
         if (!persisted) {
           return currentState;
         }
+        const safeFormat = normalizeTableFormat(persisted.format);
         const safeMatchStatus: MatchStatus =
           persisted.matchStatus === 'setup' ||
           persisted.matchStatus === 'playing' ||
@@ -618,16 +418,6 @@ export const useFabGameStore = create<FabGameState>()(
           safeMatchStatus === 'finished' &&
           (persisted.winnerSeat === 'opponent' || persisted.winnerSeat === 'player')
             ? persisted.winnerSeat
-            : null;
-        const safeIsPaused =
-          typeof persisted.isTurnTimerPaused === 'boolean'
-            ? persisted.isTurnTimerPaused
-            : false;
-        const safeTurnStartedAt =
-          safeMatchStatus === 'playing' && !safeIsPaused
-            ? typeof persisted.turnStartedAt === 'number' && persisted.turnStartedAt > 0
-              ? persisted.turnStartedAt
-              : Date.now()
             : null;
         const safeFinishReason: MatchFinishReason | null =
           safeMatchStatus === 'finished'
@@ -642,12 +432,12 @@ export const useFabGameStore = create<FabGameState>()(
             : null;
         const safeHistory: LifeHistoryEntry[] = Array.isArray(persisted.lifeHistory)
           ? persisted.lifeHistory.map((entry) => ({
-              ...entry,
-              turnNumber: typeof entry.turnNumber === 'number' ? entry.turnNumber : 1,
-              activeSeat:
-                entry.activeSeat === 'opponent' || entry.activeSeat === 'player'
-                  ? entry.activeSeat
-                  : entry.seat,
+              id: entry.id,
+              timestamp: entry.timestamp,
+              seat: entry.seat,
+              delta: entry.delta,
+              opponentLife: entry.opponentLife,
+              playerLife: entry.playerLife,
             }))
           : currentState.lifeHistory;
 
@@ -676,39 +466,16 @@ export const useFabGameStore = create<FabGameState>()(
               opponent: upgradeSeatArt(persisted.players.opponent ?? currentState.players.opponent),
               player: upgradeSeatArt(persisted.players.player ?? currentState.players.player),
             }
-          : currentState.players;
+          : buildDefaultPlayersForFormat(safeFormat);
 
         return {
           ...currentState,
-          ...persisted,
+          format: safeFormat,
+          opponentName: typeof persisted.opponentName === 'string' ? persisted.opponentName : '',
           players: safePlayers,
           matchStatus: safeMatchStatus,
           winnerSeat: safeWinnerSeat,
           finishReason: safeFinishReason,
-          turnNumber:
-            typeof persisted.turnNumber === 'number' && persisted.turnNumber >= 1
-              ? persisted.turnNumber
-              : 1,
-          activeSeat:
-            persisted.activeSeat === 'opponent' || persisted.activeSeat === 'player'
-              ? persisted.activeSeat
-              : 'player',
-          turnStartedAt: safeTurnStartedAt,
-          turnAccumulatedMs:
-            typeof persisted.turnAccumulatedMs === 'number' &&
-            Number.isFinite(persisted.turnAccumulatedMs) &&
-            persisted.turnAccumulatedMs >= 0
-              ? persisted.turnAccumulatedMs
-              : 0,
-          isTurnTimerPaused: safeIsPaused,
-          endOfRound:
-            typeof persisted.endOfRound === 'boolean' ? persisted.endOfRound : false,
-          overtimeTurnsRemaining:
-            typeof persisted.overtimeTurnsRemaining === 'number' &&
-            Number.isFinite(persisted.overtimeTurnsRemaining)
-              ? Math.max(0, Math.floor(persisted.overtimeTurnsRemaining))
-              : 1,
-          turnLogs: Array.isArray(persisted.turnLogs) ? persisted.turnLogs : [],
           showPitchTracker:
             typeof persisted.showPitchTracker === 'boolean'
               ? persisted.showPitchTracker

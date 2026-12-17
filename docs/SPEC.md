@@ -198,3 +198,12 @@ A V3 expande o PWA para uso real em mesas presenciais e compartilhamento seguro 
 - **TASK 12 (Valor Total do Deck & Faltantes via API de Precos + Cache 24h):**
   - Endpoint serverless `/api/card-prices` na Vercel protegido por JWT/rate limit com cache compartilhado de 24h no Supabase, consultando agregador de precos TCGplayer (USD).
   - Exibe na aba de Decks o **Valor Total do Deck (US$)** e o **Valor Estimado das Cartas Faltantes**, preservando links diretos para LigaFAB (R$) e TCGplayer.
+
+### Onda 3 - Conformidade Competitiva FaB (TRP) e Seletor de Herois Ampliado (TASK 16)
+- **Modos Adult (55:00) e Young (35:00):** substitui `CC`/`Blitz`/`Custom` na mesa 1v1 por **Adult** (`55:00`, herois Adult) e **Young** (`35:00`, herois Young), cobrindo CC, Silver Age, Blitz e demais modos.
+- **Vida Oficial por Heroi (Sem Vida Custom):** remove inputs de vida customizada e toggle "Aplicar Vida". Todo heroi selecionado aplica automaticamente sua vida oficial (`40`, `38`, `36`, `30`, `20`, `18`, `15` etc.).
+- **Troca Automatica de Herois por Formato:** alternar entre **Young** e **Adult** converte automaticamente os herois da mesa para a versao equivalente no formato escolhido (com sua vida oficial) e filtra o seletor de herois para o formato ativo.
+- **Hero Picker 3 Colunas Ampliado (`HeroPickerModal`):** modal dedicado (`92dvh`) exibindo apenas os dois jogadores no topo, barra de busca + botao `Pronto` e grade de 3 colunas ocupando a maior parte da tela (sem titulo, abas, filtros de categoria ou botao Aplicar Vida), mantendo aberto para trocar ambos os jogadores antes de concluir.
+- **Conformidade TRP (Zero Note Taking Durante a Partida):**
+  - Remove o botao **"Anotar"** da barra central e oculta o atalho de diario no `LifeHistoryModal` durante partidas em andamento (`matchStatus === 'playing'`), mantendo **"Anotar Partida no Diario"** disponivel apenas ao finalizar a partida (`VictoryOverlay` e historico pos-jogo).
+  - Remove completamente o **contador de turnos**, tempo por turno e botao **"Passar Turno"** para evitar qualquer risco de enquadramento como *note taking* em torneios, mantendo o **Relogio da Rodada** visivel para ambos os jogadores e o **Historico Cronologico de Vida** puro.

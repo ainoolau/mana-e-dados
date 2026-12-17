@@ -25,10 +25,9 @@ describe('lifeCounterHelpers', () => {
     expect(formatLifeDelta(0)).toBe('');
   });
 
-  it('formats match badge labels for cc, blitz, and custom', () => {
-    expect(formatMatchBadgeLabel('cc', 40)).toBe('CC 40');
-    expect(formatMatchBadgeLabel('blitz', 20)).toBe('Blitz 20');
-    expect(formatMatchBadgeLabel('custom', 30)).toBe('Custom 30');
+  it('formats match badge labels for adult and young', () => {
+    expect(formatMatchBadgeLabel('adult', 40)).toBe('Adult 40');
+    expect(formatMatchBadgeLabel('young', 20)).toBe('Young 20');
   });
 
   it('picks a random winner ID safely and fairly from active pointers', () => {

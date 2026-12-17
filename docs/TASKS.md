@@ -287,3 +287,19 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - [ ] Centralizar nome do app, descricao e paletas padrao em `src/config/appConfig.ts` (facil personalizacao white-label).
   - [ ] Adicionar workflow de CI (`.github/workflows/ci.yml`) rodando `npm run check` em todo PR, templates de Issue/PR e botao "Deploy with Vercel" no `README.md`.
   - [ ] Avaliar suporte a idiomas PT-BR / EN para alcance internacional.
+
+---
+
+## [x] DONE - TASK 16 - Conformidade Competitiva FaB (TRP), Timers Adult/Young e Seletor de Herois 3 Colunas
+
+- **Status:** DONE
+- **Tier:** Orquestrador / Comunidade FaB
+- **Escopo:** Ajustes na mesa 1v1 a partir dos feedbacks da comunidade de Flesh and Blood (conformidade TRP, timers oficiais, troca automatica de herois e seletor ampliado).
+- **Criterios de Aceitacao:**
+  - [x] Modos de mesa renomeados para **Young** (`35:00`) e **Adult** (`55:00`), com migracao segura de estado persistido (`blitz` -> `young`, `cc`/`custom` -> `adult`).
+  - [x] Removida vida customizada e botao "Aplicar Vida"; cada heroi aplica sempre sua vida oficial.
+  - [x] Trocar entre Young e Adult seleciona automaticamente herois equivalentes do formato e filtra o seletor de herois.
+  - [x] Novo `HeroPickerModal` (`92dvh`) sem titulo, abas ou filtros extras, exibindo apenas os 2 jogadores no topo, busca + `Pronto` e grade de 3 colunas mantendo o modal aberto ate finalizar.
+  - [x] Removido botao "Anotar" durante a partida ativa (`CenterControlsBar` e `LifeHistoryModal` em jogo), preservando "Anotar Partida no Diario" apenas ao finalizar a partida.
+  - [x] Removido contador de turnos, tempo de turno e botao "Passar Turno", mantendo relogio duplo da rodada e historico cronologico de vida.
+  - [x] Zero `any`, componentes `< 200` linhas, testes Vitest atualizados e `npm run check` limpo.

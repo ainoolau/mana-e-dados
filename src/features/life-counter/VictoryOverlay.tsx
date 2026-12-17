@@ -12,7 +12,6 @@ interface VictoryOverlayProps {
   opponentName: string;
   playerState: PlayerTableState;
   opponentState: PlayerTableState;
-  turnNumber: number;
   remainingRoundTime: string;
   onAnnotateMatch: () => void;
   onRematch: () => void;
@@ -40,7 +39,8 @@ function HeroPortrait({ hero, fallbackAlt, sizeClass, FallbackIcon }: {
 }
 
 /**
- * Animated post-match celebration/summary modal for victories and draws.
+ * Animated post-match celebration/summary modal for victories and draws,
+ * including post-match journal handoff.
  */
 export function VictoryOverlay({
   isOpen,
@@ -49,7 +49,6 @@ export function VictoryOverlay({
   opponentName,
   playerState,
   opponentState,
-  turnNumber,
   remainingRoundTime,
   onAnnotateMatch,
   onRematch,
@@ -71,7 +70,6 @@ export function VictoryOverlay({
     getMatchFinishReasonLabel(finishReason) ?? (isDraw ? 'Empate acordado' : 'Vida zerada');
   const stats = [
     { label: 'Placar', value: `${playerState.life} × ${opponentState.life}`, tone: 'text-cashmere' },
-    { label: 'Turnos', value: String(turnNumber), tone: 'text-cashmere' },
     { label: 'Rodada', value: remainingRoundTime, tone: 'text-gold' },
   ];
 
@@ -121,7 +119,7 @@ export function VictoryOverlay({
             </h2>
             <p className="text-xs font-medium text-rose">{reasonSubtitle}</p>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-cashmere/10 bg-obsidian/65 p-3 text-center">
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-cashmere/10 bg-obsidian/65 p-3 text-center">
               {stats.map((stat) => (
                 <div key={stat.label}>
                   <p className="text-[10px] font-semibold text-muted uppercase">{stat.label}</p>

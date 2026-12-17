@@ -7,10 +7,8 @@ export interface PresetOption {
 }
 
 export const LIFE_PRESET_OPTIONS: readonly PresetOption[] = [
-  { label: 'CC (40)', format: 'cc', life: 40 },
-  { label: 'Blitz (20)', format: 'blitz', life: 20 },
-  { label: 'Herói 30', format: 'custom', life: 30 },
-  { label: 'Herói 15', format: 'custom', life: 15 },
+  { label: 'Adult (55m)', format: 'adult', life: 40 },
+  { label: 'Young (35m)', format: 'young', life: 20 },
 ];
 
 const DEFAULT_HERO_NAMES = new Set(['Player Hero', 'Opponent Hero']);
@@ -48,13 +46,7 @@ export function formatLifeDelta(delta: number): string {
  * Formats the current match format and starting life for the center bar badge.
  */
 export function formatMatchBadgeLabel(format: FabFormat, startingLife: number): string {
-  if (format === 'cc') {
-    return `CC ${startingLife}`;
-  }
-  if (format === 'blitz') {
-    return `Blitz ${startingLife}`;
-  }
-  return `Custom ${startingLife}`;
+  return format === 'adult' ? `Adult ${startingLife}` : `Young ${startingLife}`;
 }
 
 /**

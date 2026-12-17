@@ -1,35 +1,37 @@
-import { Palette, Sparkles, Swords, X } from 'lucide-react';
+import { Palette, Swords, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ManoiCrest } from '../../components/ManoiCrest';
 import { ThemePalettePicker } from '../../components/ThemePalettePicker';
+import type { CuratedHero } from '../../domain/fabHeroes';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { useAppStore } from '../../stores/useAppStore';
 import { useFabGameStore } from '../../stores/useFabGameStore';
-import type { FabFormat, PlayerSeat } from '../../types/fab';
+import type { FabFormat } from '../../types/fab';
 import { triggerHaptic } from '../../utils/haptics';
-import { HeroPickerGrid } from './HeroPickerGrid';
 import { MatchTabPanel } from './MatchTabPanel';
 
-export type SetupSheetTab = 'match' | 'heroes' | 'themes';
+export type SetupSheetTab = 'match' | 'themes';
 
 interface MatchSetupSheetProps {
   isOpen: boolean;
   initialTab: SetupSheetTab;
-  initialHeroSeat?: PlayerSeat;
+  heroCatalog: readonly CuratedHero[];
   onClose: () => void;
+  onOpenHeroes: () => void;
   onResetTimer: (format: FabFormat) => void;
   onRematch: () => void;
 }
 
 /**
- * Boutique 3-tab bottom sheet for opponent selection, hero artwork, and 60-30-10 color themes.
+ * Boutique 2-tab bottom sheet for match settings (opponent, Young/Adult mode, rematch) and color themes.
  */
 export function MatchSetupSheet({
   isOpen,
   initialTab,
-  initialHeroSeat = 'player',
+  heroCatalog,
   onClose,
+  onOpenHeroes,
   onResetTimer,
   onRematch,
 }: MatchSetupSheetProps) {
@@ -46,9 +48,9 @@ export function MatchSetupSheet({
     }
   }, [isOpen, initialTab]);
 
-  const handleStartFormat = (nextFormat: FabFormat, customLife?: number) => {
+  const handleStartFormat = (nextFormat: FabFormat) => {
     triggerHaptic(25);
-    resetMatch(nextFormat, customLife);
+    resetMatch(nextFormat, heroCatalog);
     onResetTimer(nextFormat);
     onClose();
   };
@@ -91,11 +93,10 @@ export function MatchSetupSheet({
               </button>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl bg-obsidian/60 p-1">
+            <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-obsidian/60 p-1">
               {(
                 [
                   { id: 'match', label: 'Partida', icon: Swords },
-                  { id: 'heroes', label: 'Heróis', icon: Sparkles },
                   { id: 'themes', label: 'Cores', icon: Palette },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
@@ -122,6 +123,10 @@ export function MatchSetupSheet({
               {tab === 'match' && (
                 <MatchTabPanel
                   onStartFormat={handleStartFormat}
+                  onOpenHeroes={() => {
+                    onClose();
+                    onOpenHeroes();
+                  }}
                   onResetTimer={() => {
                     onResetTimer(format);
                     onClose();
@@ -134,14 +139,6 @@ export function MatchSetupSheet({
                     onResetTimer(format);
                     onClose();
                   }}
-                />
-              )}
-
-              {tab === 'heroes' && (
-                <HeroPickerGrid
-                  key={initialHeroSeat}
-                  initialSeat={initialHeroSeat}
-                  onHeroApplied={onClose}
                 />
               )}
 

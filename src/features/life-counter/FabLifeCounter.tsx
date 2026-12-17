@@ -11,16 +11,19 @@ import type { FabFormat, PlayerSeat } from '../../types/fab';
 import type { MatchupOutcome } from '../../types/journal';
 import { CenterControlsBar } from './CenterControlsBar';
 import { FirstPlayerTouch } from './FirstPlayerTouch';
+import { HeroPickerModal } from './HeroPickerModal';
 import { LifeHistoryModal } from './LifeHistoryModal';
 import { MatchSetupSheet, type SetupSheetTab } from './MatchSetupSheet';
 import { MatchStartScreen } from './MatchStartScreen';
 import { PlayerPane } from './PlayerPane';
+import { useHeroCatalog } from './useHeroCatalog';
 import { useRoundTimer } from './useRoundTimer';
 import { VictoryOverlay } from './VictoryOverlay';
 
 /**
- * Clean full-art 1v1 Flesh and Blood tabletop counter with pre-match lobby,
- * victory overlay, dual-visibility round/turn clocks, and journal handoff.
+ * Clean full-art 1v1 Flesh and Blood tabletop counter compliant with tournament TRP rules:
+ * pre-match lobby, Adult 55m / Young 35m timers, dedicated 3-column hero picker,
+ * dual-visibility round clock, and post-match journal handoff.
  */
 export function FabLifeCounter() {
   useWakeLock(true);
@@ -28,25 +31,26 @@ export function FabLifeCounter() {
   const game = useFabGameStore();
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
   const brand = useBrandIdentity();
+  const heroCatalog = useHeroCatalog();
+  const timer = useRoundTimer(game.format, game.matchStatus === 'playing');
 
-  const timer = useRoundTimer(
-    game.format,
-    game.turnAccumulatedMs,
-    game.turnStartedAt,
-    game.matchStatus === 'playing',
-    game.triggerEndOfRound,
-  );
-
-  const [setupSheet, setSetupSheet] = useState<{ open: boolean; tab: SetupSheetTab; seat: PlayerSeat }>({
+  const [setupSheet, setSetupSheet] = useState<{ open: boolean; tab: SetupSheetTab }>({
     open: false,
     tab: 'match',
+  });
+  const [heroPicker, setHeroPicker] = useState<{ open: boolean; seat: PlayerSeat }>({
+    open: false,
     seat: 'player',
   });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [firstPlayerOpen, setFirstPlayerOpen] = useState(false);
 
-  const openSetupTab = (tab: SetupSheetTab, seat: PlayerSeat = 'player') => {
-    setSetupSheet({ open: true, tab, seat });
+  const openSetupTab = (tab: SetupSheetTab) => {
+    setSetupSheet({ open: true, tab });
+  };
+
+  const openHeroPicker = (seat: PlayerSeat = 'player') => {
+    setHeroPicker({ open: true, seat });
   };
 
   const handleStartMatch = () => {
@@ -55,8 +59,8 @@ export function FabLifeCounter() {
     timer.start();
   };
 
-  const handleLobbyFormatSelected = (nextFormat: FabFormat, customLife?: number) => {
-    game.resetMatch(nextFormat, customLife);
+  const handleLobbyFormatSelected = (nextFormat: FabFormat) => {
+    game.resetMatch(nextFormat, heroCatalog.heroes);
     timer.reset(nextFormat);
   };
 
@@ -71,17 +75,6 @@ export function FabLifeCounter() {
     timer.start();
   };
 
-  const handleToggleTimer = () => {
-    if (timer.isExpired) {
-      if (game.isTurnTimerPaused) game.resumeTurnTimer();
-      else game.pauseTurnTimer();
-      return;
-    }
-    const willPause = timer.isRunning;
-    timer.toggle();
-    if (willPause) game.pauseTurnTimer();
-    else game.resumeTurnTimer();
-  };
   const handleAnnotateMatch = () => {
     const playerLife = game.players.player.life;
     const opponentLife = game.players.opponent.life;
@@ -93,9 +86,6 @@ export function FabLifeCounter() {
       opponentLife,
       opponentName: game.opponentName,
       playerName: brand.playerSeatName,
-      turnLogs: game.turnLogs,
-      turnNumber: game.turnNumber,
-      activeSeat: game.activeSeat,
     });
     setHistoryOpen(false);
     requestJournalDraft({
@@ -112,7 +102,7 @@ export function FabLifeCounter() {
       {game.matchStatus === 'setup' ? (
         <MatchStartScreen
           onOpenThemes={() => openSetupTab('themes')}
-          onOpenHeroes={(seat) => openSetupTab('heroes', seat)}
+          onOpenHeroes={openHeroPicker}
           onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
           onFormatSelected={handleLobbyFormatSelected}
           onStartMatch={handleStartMatch}
@@ -123,32 +113,31 @@ export function FabLifeCounter() {
             seat="opponent"
             rotated
             roundTime={timer.formattedTime}
-            turnTime={timer.formattedTurnTime}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
-            onOpenSetup={(tab) => openSetupTab(tab, 'opponent')}
+            isPaused={timer.isPaused}
+            onOpenHeroPicker={() => openHeroPicker('opponent')}
           />
 
           <CenterControlsBar
             formattedTime={timer.formattedTime}
-            isTimerRunning={timer.isExpired ? !game.isTurnTimerPaused : timer.isRunning}
+            isTimerRunning={timer.isRunning}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
             historyCount={game.lifeHistory.length}
-            onToggleTimer={handleToggleTimer}
+            onToggleTimer={timer.toggle}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenFirstPlayer={() => setFirstPlayerOpen(true)}
             onOpenSetup={() => openSetupTab('match')}
-            onAnnotateMatch={handleAnnotateMatch}
           />
 
           <PlayerPane
             seat="player"
             roundTime={timer.formattedTime}
-            turnTime={timer.formattedTurnTime}
             isLowTime={timer.isLowTime}
             isExpired={timer.isExpired}
-            onOpenSetup={(tab) => openSetupTab(tab, 'player')}
+            isPaused={timer.isPaused}
+            onOpenHeroPicker={() => openHeroPicker('player')}
           />
         </>
       )}
@@ -156,16 +145,24 @@ export function FabLifeCounter() {
       <MatchSetupSheet
         isOpen={setupSheet.open}
         initialTab={setupSheet.tab}
-        initialHeroSeat={setupSheet.seat}
+        heroCatalog={heroCatalog.heroes}
         onClose={() => setSetupSheet((prev) => ({ ...prev, open: false }))}
+        onOpenHeroes={() => openHeroPicker('player')}
         onResetTimer={(nextFormat) => {
           timer.reset(nextFormat);
-          game.resetClocksAndTurns();
           if (game.matchStatus === 'playing') {
             timer.start();
           }
         }}
         onRematch={handleRematch}
+      />
+
+      <HeroPickerModal
+        isOpen={heroPicker.open}
+        initialSeat={heroPicker.seat}
+        heroes={heroCatalog.heroes}
+        isSyncing={heroCatalog.isSyncing}
+        onClose={() => setHeroPicker((prev) => ({ ...prev, open: false }))}
       />
 
       <LifeHistoryModal
@@ -181,7 +178,6 @@ export function FabLifeCounter() {
         opponentName={game.opponentName}
         playerState={game.players.player}
         opponentState={game.players.opponent}
-        turnNumber={game.turnNumber}
         remainingRoundTime={timer.formattedTime}
         onAnnotateMatch={handleAnnotateMatch}
         onRematch={handleRematch}
@@ -192,7 +188,6 @@ export function FabLifeCounter() {
       {firstPlayerOpen && (
         <FirstPlayerTouch
           opponentName={game.opponentName}
-          onSelectStarter={(seat) => game.setStartingSeat(seat)}
           onClose={() => setFirstPlayerOpen(false)}
         />
       )}
