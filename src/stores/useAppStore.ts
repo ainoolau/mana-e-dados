@@ -11,6 +11,7 @@ export interface JournalDraftPrefill {
   opponentHero?: string;
   outcome?: MatchupOutcome;
   notes?: string;
+  suggestedNotes?: string;
 }
 
 export interface ThemeMeta {
@@ -58,11 +59,13 @@ export function normalizeAppTheme(raw: unknown): AppTheme {
 export interface AppState {
   activeTab: AppTab;
   theme: AppTheme;
+  autoFillJournalNotes: boolean;
   journalDraftRequested: boolean;
   journalDraftPrefill: JournalDraftPrefill | null;
   isAboutOpen: boolean;
   setActiveTab: (tab: AppTab) => void;
   setTheme: (theme: AppTheme) => void;
+  setAutoFillJournalNotes: (enabled: boolean) => void;
   cycleTheme: () => void;
   requestJournalDraft: (prefill?: JournalDraftPrefill) => void;
   clearJournalDraftRequest: () => void;
@@ -79,11 +82,13 @@ export const useAppStore = create<AppState>()(
     (set) => ({
       activeTab: 'table',
       theme: 'twilight-aurora',
+      autoFillJournalNotes: true,
       journalDraftRequested: false,
       journalDraftPrefill: null,
       isAboutOpen: false,
       setActiveTab: (tab) => set({ activeTab: tab }),
       setTheme: (theme) => set({ theme: normalizeAppTheme(theme) }),
+      setAutoFillJournalNotes: (enabled) => set({ autoFillJournalNotes: enabled }),
       cycleTheme: () =>
         set((state) => {
           const order: AppTheme[] = ['twilight-aurora', 'velvet-plum', 'arcane-garden'];
@@ -110,16 +115,23 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         activeTab: state.activeTab,
         theme: state.theme,
+        autoFillJournalNotes: state.autoFillJournalNotes,
       }),
       merge: (persisted, current) => {
         const record =
           typeof persisted === 'object' && persisted !== null
-            ? (persisted as Partial<Pick<AppState, 'activeTab' | 'theme'>>)
+            ? (persisted as Partial<
+                Pick<AppState, 'activeTab' | 'theme' | 'autoFillJournalNotes'>
+              >)
             : {};
         return {
           ...current,
           activeTab: record.activeTab ?? current.activeTab,
           theme: normalizeAppTheme(record.theme),
+          autoFillJournalNotes:
+            typeof record.autoFillJournalNotes === 'boolean'
+              ? record.autoFillJournalNotes
+              : true,
         };
       },
     },

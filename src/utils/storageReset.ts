@@ -40,6 +40,8 @@ export function resetLocalUserData(): void {
   useFabGameStore.setState({
     format: 'young',
     matchStatus: 'setup',
+    matchStartedAt: null,
+    matchEndedAt: null,
     winnerSeat: null,
     finishReason: null,
     opponentName: '',

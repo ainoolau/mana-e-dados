@@ -1,8 +1,9 @@
-import { Download, ExternalLink, Heart, Palette, ShieldCheck, UserRound, Wifi, WifiOff, X } from 'lucide-react';
+import { Download, ExternalLink, Heart, Mail, Palette, ShieldCheck, UserRound, Wifi, WifiOff, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { ManoiCrest } from '../../components/ManoiCrest';
 import { ThemePalettePicker } from '../../components/ThemePalettePicker';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../../config/support';
 import { useBrandIdentity } from '../../hooks/useBrandIdentity';
 import { usePwaInstall } from '../../hooks/usePwaInstall';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -113,8 +114,8 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
               <div className="mt-4 flex items-center gap-3 rounded-2xl border border-cashmere/10 bg-obsidian/65 p-4">
                 <ManoiCrest className="h-14 w-14 shrink-0 rounded-2xl shadow-tactile" />
                 <p className="text-xs leading-relaxed text-muted">
-                  Contador de vida 1v1, controle de turnos, busca de cartas, deckbuilder com
-                  coleção, diário de matchups e dados d20 prontos para jogar offline.
+                  Contador de vida 1v1, relógio oficial Adult/Young, busca de cartas, deckbuilder
+                  com coleção, diário de matchups e dados d20 prontos para jogar offline.
                 </p>
               </div>
             )}
@@ -171,16 +172,25 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
               )}
             </div>
 
-            <a
-              href="/privacidade.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-gold"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-heal-teal" aria-hidden="true" />
-              <span>Segurança e Política de Privacidade (LGPD)</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
+            <div className="mt-3 space-y-1 text-center">
+              <a
+                href="/privacidade.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-9 w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-gold"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-heal-teal" aria-hidden="true" />
+                <span>Segurança e Política de Privacidade (LGPD)</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+              <a
+                href={SUPPORT_MAILTO}
+                className="flex min-h-9 w-full items-center justify-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-gold"
+              >
+                <Mail className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                <span>Suporte: {SUPPORT_EMAIL}</span>
+              </a>
+            </div>
           </motion.div>
         </motion.div>
       )}

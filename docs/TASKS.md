@@ -302,4 +302,6 @@ Este arquivo acompanha o status das tasks do projeto **Mana & Dados** sincroniza
   - [x] Novo `HeroPickerModal` (`92dvh`) sem titulo, abas ou filtros extras, exibindo apenas os 2 jogadores no topo, busca + `Pronto` e grade de 3 colunas mantendo o modal aberto ate finalizar.
   - [x] Removido botao "Anotar" durante a partida ativa (`CenterControlsBar` e `LifeHistoryModal` em jogo), preservando "Anotar Partida no Diario" apenas ao finalizar a partida.
   - [x] Removido contador de turnos, tempo de turno e botao "Passar Turno", mantendo relogio duplo da rodada e historico cronologico de vida.
+  - [x] Linha do tempo silenciosa de vida + duracao da partida pre-preenchida no Diario pos-partida, com opcao persistida para desabilitar o pre-preenchimento.
+  - [x] E-mail de suporte (`hazeldp.dev@gmail.com`) adicionado na tela de login/conta, no modal Sobre e em `public/privacidade.html` (conformidade LGPD).
   - [x] Zero `any`, componentes `< 200` linhas, testes Vitest atualizados e `npm run check` limpo.

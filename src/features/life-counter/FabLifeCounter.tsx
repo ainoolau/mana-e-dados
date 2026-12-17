@@ -30,6 +30,7 @@ export function FabLifeCounter() {
 
   const game = useFabGameStore();
   const requestJournalDraft = useAppStore((state) => state.requestJournalDraft);
+  const autoFillJournalNotes = useAppStore((state) => state.autoFillJournalNotes);
   const brand = useBrandIdentity();
   const heroCatalog = useHeroCatalog();
   const timer = useRoundTimer(game.format, game.matchStatus === 'playing');
@@ -45,13 +46,8 @@ export function FabLifeCounter() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [firstPlayerOpen, setFirstPlayerOpen] = useState(false);
 
-  const openSetupTab = (tab: SetupSheetTab) => {
-    setSetupSheet({ open: true, tab });
-  };
-
-  const openHeroPicker = (seat: PlayerSeat = 'player') => {
-    setHeroPicker({ open: true, seat });
-  };
+  const openSetupTab = (tab: SetupSheetTab) => setSetupSheet({ open: true, tab });
+  const openHeroPicker = (seat: PlayerSeat = 'player') => setHeroPicker({ open: true, seat });
 
   const handleStartMatch = () => {
     game.startMatch();
@@ -86,6 +82,9 @@ export function FabLifeCounter() {
       opponentLife,
       opponentName: game.opponentName,
       playerName: brand.playerSeatName,
+      lifeHistory: game.lifeHistory,
+      matchStartedAt: game.matchStartedAt,
+      matchEndedAt: game.matchEndedAt ?? Date.now(),
     });
     setHistoryOpen(false);
     requestJournalDraft({
@@ -93,7 +92,8 @@ export function FabLifeCounter() {
       playerHero: game.players.player.heroName,
       opponentHero: game.players.opponent.heroName,
       outcome,
-      notes: summary,
+      notes: autoFillJournalNotes ? summary : '',
+      suggestedNotes: summary,
     });
   };
 

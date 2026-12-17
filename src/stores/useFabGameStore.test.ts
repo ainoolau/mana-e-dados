@@ -6,6 +6,8 @@ describe('useFabGameStore', () => {
     const initial = useFabGameStore.getInitialState();
     expect(initial.format).toBe('young');
     expect(initial.matchStatus).toBe('setup');
+    expect(initial.matchStartedAt).toBeNull();
+    expect(initial.matchEndedAt).toBeNull();
     expect(initial.winnerSeat).toBeNull();
     expect(initial.finishReason).toBeNull();
     expect(initial.players.player.startingLife).toBe(20);
@@ -152,9 +154,11 @@ describe('useFabGameStore', () => {
 
     expect(useFabGameStore.getState().matchStatus).toBe('setup');
 
-    store.startMatch();
+    store.startMatch(1_000_000);
     const playingState = useFabGameStore.getState();
     expect(playingState.matchStatus).toBe('playing');
+    expect(playingState.matchStartedAt).toBe(1_000_000);
+    expect(playingState.matchEndedAt).toBeNull();
     expect(playingState.winnerSeat).toBeNull();
     expect(playingState.opponentName).toBe('Camila');
     expect(playingState.players.player.heroName).toBe('Kano, Dracai of Aether');
@@ -201,15 +205,18 @@ describe('useFabGameStore', () => {
     });
     store.adjustLife('player', -18);
 
-    store.concedeMatch('player');
+    store.concedeMatch('player', 1_250_000);
     let state = useFabGameStore.getState();
     expect(state.matchStatus).toBe('finished');
+    expect(state.matchEndedAt).toBe(1_250_000);
     expect(state.winnerSeat).toBe('opponent');
     expect(state.finishReason).toBe('concede');
 
-    store.rematch();
+    store.rematch(1_300_000);
     state = useFabGameStore.getState();
     expect(state.matchStatus).toBe('playing');
+    expect(state.matchStartedAt).toBe(1_300_000);
+    expect(state.matchEndedAt).toBeNull();
     expect(state.winnerSeat).toBeNull();
     expect(state.finishReason).toBeNull();
     expect(state.lifeHistory).toHaveLength(0);

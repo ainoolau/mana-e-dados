@@ -38,6 +38,8 @@ export interface HeroSelectionInput {
 export interface FabGameState {
   format: FabFormat;
   matchStatus: MatchStatus;
+  matchStartedAt: number | null;
+  matchEndedAt: number | null;
   winnerSeat: PlayerSeat | null;
   finishReason: MatchFinishReason | null;
   opponentName: string;
@@ -45,12 +47,12 @@ export interface FabGameState {
   lifeHistory: LifeHistoryEntry[];
   showPitchTracker: boolean;
 
-  startMatch: () => void;
+  startMatch: (nowMs?: number) => void;
   returnToSetup: () => void;
   dismissVictory: () => void;
-  concedeMatch: (concedingSeat: PlayerSeat) => void;
-  declareDraw: (reason?: 'time-draw' | 'agreed-draw') => void;
-  rematch: () => void;
+  concedeMatch: (concedingSeat: PlayerSeat, nowMs?: number) => void;
+  declareDraw: (reason?: 'time-draw' | 'agreed-draw', nowMs?: number) => void;
+  rematch: (nowMs?: number) => void;
   adjustLife: (seat: PlayerSeat, delta: number) => void;
   setPlayerHeroName: (seat: PlayerSeat, heroName: string) => void;
   setPlayerHero: (seat: PlayerSeat, hero: HeroSelectionInput) => void;
@@ -71,6 +73,10 @@ const MAX_LIFE_HISTORY = 60;
 
 function createHistoryId(): string {
   return `lh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function resolveNowMs(nowMs?: number): number {
+  return typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now();
 }
 
 function appendLifeHistory(
@@ -176,6 +182,8 @@ export const useFabGameStore = create<FabGameState>()(
     (set) => ({
       format: 'young',
       matchStatus: 'setup',
+      matchStartedAt: null,
+      matchEndedAt: null,
       winnerSeat: null,
       finishReason: null,
       opponentName: '',
@@ -183,9 +191,11 @@ export const useFabGameStore = create<FabGameState>()(
       lifeHistory: [],
       showPitchTracker: false,
 
-      startMatch: () =>
+      startMatch: (nowMs) =>
         set((state) => ({
           matchStatus: 'playing',
+          matchStartedAt: resolveNowMs(nowMs),
+          matchEndedAt: null,
           winnerSeat: null,
           finishReason: null,
           lifeHistory: [],
@@ -195,6 +205,8 @@ export const useFabGameStore = create<FabGameState>()(
       returnToSetup: () =>
         set((state) => ({
           matchStatus: 'setup',
+          matchStartedAt: null,
+          matchEndedAt: null,
           winnerSeat: null,
           finishReason: null,
           lifeHistory: [],
@@ -204,27 +216,32 @@ export const useFabGameStore = create<FabGameState>()(
       dismissVictory: () =>
         set({
           matchStatus: 'playing',
+          matchEndedAt: null,
           winnerSeat: null,
           finishReason: null,
         }),
 
-      concedeMatch: (concedingSeat) =>
+      concedeMatch: (concedingSeat, nowMs) =>
         set({
           matchStatus: 'finished',
+          matchEndedAt: resolveNowMs(nowMs),
           winnerSeat: getOppositeSeat(concedingSeat),
           finishReason: 'concede',
         }),
 
-      declareDraw: (reason) =>
+      declareDraw: (reason, nowMs) =>
         set({
           matchStatus: 'finished',
+          matchEndedAt: resolveNowMs(nowMs),
           winnerSeat: null,
           finishReason: reason ?? 'agreed-draw',
         }),
 
-      rematch: () =>
+      rematch: (nowMs) =>
         set((state) => ({
           matchStatus: 'playing',
+          matchStartedAt: resolveNowMs(nowMs),
+          matchEndedAt: null,
           winnerSeat: null,
           finishReason: null,
           lifeHistory: [],
@@ -262,6 +279,7 @@ export const useFabGameStore = create<FabGameState>()(
             ...(didFinishMatch
               ? {
                   matchStatus: 'finished' as const,
+                  matchEndedAt: Date.now(),
                   winnerSeat: getOppositeSeat(seat),
                   finishReason: 'life-zero' as const,
                 }
@@ -390,6 +408,8 @@ export const useFabGameStore = create<FabGameState>()(
           return {
             format,
             matchStatus: nextStatus,
+            matchStartedAt: nextStatus === 'playing' ? Date.now() : null,
+            matchEndedAt: null,
             winnerSeat: null,
             finishReason: null,
             players: buildMatchedPlayersForFormat(format, state.players, heroCatalog),
@@ -474,6 +494,16 @@ export const useFabGameStore = create<FabGameState>()(
           opponentName: typeof persisted.opponentName === 'string' ? persisted.opponentName : '',
           players: safePlayers,
           matchStatus: safeMatchStatus,
+          matchStartedAt:
+            typeof persisted.matchStartedAt === 'number' && persisted.matchStartedAt > 0
+              ? persisted.matchStartedAt
+              : null,
+          matchEndedAt:
+            safeMatchStatus === 'finished' &&
+            typeof persisted.matchEndedAt === 'number' &&
+            persisted.matchEndedAt > 0
+              ? persisted.matchEndedAt
+              : null,
           winnerSeat: safeWinnerSeat,
           finishReason: safeFinishReason,
           showPitchTracker:

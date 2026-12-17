@@ -7,6 +7,7 @@ describe('useAppStore', () => {
     useAppStore.setState({
       activeTab: 'table',
       theme: 'twilight-aurora',
+      autoFillJournalNotes: true,
       journalDraftRequested: false,
       journalDraftPrefill: null,
       isAboutOpen: false,
@@ -17,6 +18,7 @@ describe('useAppStore', () => {
     const state = useAppStore.getState();
     expect(state.activeTab).toBe('table');
     expect(state.theme).toBe('twilight-aurora');
+    expect(state.autoFillJournalNotes).toBe(true);
     expect(state.journalDraftRequested).toBe(false);
     expect(state.journalDraftPrefill).toBeNull();
     expect(state.isAboutOpen).toBe(false);
@@ -62,9 +64,10 @@ describe('useAppStore', () => {
     expect(useAppStore.getState().journalDraftPrefill).toBeNull();
   });
 
-  it('persists only activeTab and theme in localStorage', () => {
+  it('persists activeTab, theme, and autoFillJournalNotes in localStorage', () => {
     useAppStore.getState().setActiveTab('dice');
     useAppStore.getState().setTheme('arcane-garden');
+    useAppStore.getState().setAutoFillJournalNotes(false);
     useAppStore.getState().setAboutOpen(true);
 
     const raw = localStorage.getItem(APP_STORAGE_KEY);
@@ -73,6 +76,7 @@ describe('useAppStore', () => {
     expect(parsed.state).toEqual({
       activeTab: 'dice',
       theme: 'arcane-garden',
+      autoFillJournalNotes: false,
     });
   });
 });
